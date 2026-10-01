@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "articles": [
+    {
+      "id": "zhihu-city-2026-gambling-industry",
+      "path": "articles/2026精品观察：博彩业-知乎城事.md",
+      "title": "2026精品观察：博彩业-知乎城事",
+      "encoding": "utf-8",
+      "lineEnding": "LF",
+      "bytes": 38887,
+      "lines": 934,
+      "sha256": "ce7fe7ed478b645e140fb9d8abf395b8517184a04d7d985b113fd31474018ef2",
+      "stats": {
+        "bytes": 38887,
+        "lines": 934,
+        "nonEmptyLines": 429,
+        "headings": 1,
+        "markdownLinks": 0,
+        "images": 6,
+        "bareUrls": 3,
+        "obfuscatedUrls": 3
+      },
+      "audit": {
+        "headingHierarchyValid": true,
+        "findingCodes": [
+          "OBFUSCATED_URLS",
+          "INSECURE_URLS",
+          "UNRESOLVED_PLACEHOLDERS"
+        ],
+        "note": "Original spam/gambling link payload and AI digest text are preserved verbatim except for BOM removal, CRLF->LF normalization, and repair of the malformed <strong><h1> heading."
+      }
+    }
+  ]
+}
