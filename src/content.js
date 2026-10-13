@@ -42,3 +42,25 @@ export function validateManifestSchema(manifest) {
   });
   return { valid: errors.length === 0, errors };
 }
+
+/** Read and parse manifest.json, checking schema. */
+export async function loadManifest(contentDir) {
+  const manifestPath = path.join(contentDir, 'manifest.json');
+  let raw;
+  try {
+    raw = await readFile(manifestPath, 'utf8');
+  } catch (error) {
+    throw new ContentError('MANIFEST_NOT_FOUND', `Cannot read manifest at ${manifestPath}`, { cause: error.message });
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    throw new ContentError('MANIFEST_INVALID_JSON', `Invalid JSON in ${manifestPath}`, { cause: error.message });
+  }
+  const schema = validateManifestSchema(parsed);
+  if (!schema.valid) {
+    throw new ContentError('MANIFEST_INVALID_SCHEMA', 'Manifest failed schema validation', { errors: schema.errors });
+  }
+  return parsed;
+}
