@@ -74,3 +74,25 @@ export function resolveArticlePath(contentDir, relativePath) {
   }
   return resolved;
 }
+
+/** Load an article and verify its checksum against the manifest. */
+export async function loadArticle(contentDir, entry) {
+  const filePath = resolveArticlePath(contentDir, entry.path);
+  let text;
+  try {
+    text = await readFile(filePath, 'utf8');
+  } catch (error) {
+    throw new ContentError('ARTICLE_NOT_FOUND', `Cannot read article at ${filePath}`, {
+      id: entry.id,
+      cause: error.message,
+    });
+  }
+  const actual = computeSha256(text);
+  if (entry.sha256 && actual !== entry.sha256) {
+    throw new ContentError('CHECKSUM_MISMATCH', `Checksum mismatch for article "${entry.id}"`, {
+      expected: entry.sha256,
+      actual,
+    });
+  }
+  return { text, filePath, audit: auditArticle(text, entry.title) };
+}
