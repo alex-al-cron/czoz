@@ -135,3 +135,24 @@ export function extractLinks(text) {
     obfuscatedUrls: bareUrls.filter((u) => u.obfuscated).map((u) => u.url),
   };
 }
+
+/** Find template placeholders such as {时间} that were never substituted. */
+export function findPlaceholders(text) {
+  const found = new Map();
+  const lines = text.split('\n');
+  lines.forEach((line, index) => {
+    for (const match of line.matchAll(PLACEHOLDER_RE)) {
+      const token = match[0];
+      const list = found.get(token) || [];
+      list.push(index + 1);
+      found.set(token, list);
+    }
+  });
+  return [...found.entries()].map(([token, lines]) => ({ token, lines }));
+}
+
+export function computeSha256(text) {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+/** Produce a structured audit report for a single article. */
