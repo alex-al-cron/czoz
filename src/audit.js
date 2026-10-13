@@ -83,3 +83,55 @@ export function extractHeadings(text) {
 }
 
 /** Validate heading hierarchy: first heading should be level 1, no skipped levels. */
+export function auditHeadingHierarchy(text) {
+  const headings = extractHeadings(text);
+  const issues = [];
+  if (headings.length === 0) {
+    issues.push({ code: 'NO_HEADINGS', message: 'Document has no headings' });
+  } else {
+    if (headings[0].level !== 1) {
+      issues.push({ code: 'FIRST_HEADING_NOT_H1', line: headings[0].line, level: headings[0].level });
+    }
+    for (let i = 1; i < headings.length; i += 1) {
+      if (headings[i].level > headings[i - 1].level + 1) {
+        issues.push({
+          code: 'SKIPPED_HEADING_LEVEL',
+          line: headings[i].line,
+          from: headings[i - 1].level,
+          to: headings[i].level,
+        });
+      }
+    }
+  }
+  const htmlHeadings = headings.filter((h) => h.syntax === 'html');
+  if (htmlHeadings.length > 0) {
+    issues.push({ code: 'RAW_HTML_HEADING', lines: htmlHeadings.map((h) => h.line) });
+  }
+  return { headings, valid: issues.length === 0, issues };
+}
+
+/** Collect Markdown links, image embeds, bare URLs, and obfuscated (non-ASCII) URLs. */
+export function extractLinks(text) {
+  const markdownLinks = [];
+  for (const match of text.matchAll(MD_LINK_RE)) {
+    markdownLinks.push({ label: match[1], href: match[2] });
+  }
+  const images = [];
+  for (const match of text.matchAll(IMAGE_RE)) {
+    images.push({ alt: match[1], src: match[2] });
+  }
+  const bareUrls = [];
+  for (const match of text.matchAll(URL_RE)) {
+    // Skip URLs that are the target of Markdown link/image syntax.
+    const start = match.index;
+    const before = text.slice(Math.max(0, start - 2), start);
+    if (before === '](') continue;
+    bareUrls.push({ url: match[0], obfuscated: /[^\x00-\x7F]/.test(match[0]) });
+  }
+  return {
+    markdownLinks,
+    images,
+    bareUrls,
+    obfuscatedUrls: bareUrls.filter((u) => u.obfuscated).map((u) => u.url),
+  };
+}
