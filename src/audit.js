@@ -156,3 +156,65 @@ export function computeSha256(text) {
 }
 
 /** Produce a structured audit report for a single article. */
+export function auditArticle(text, name = 'untitled') {
+  const normalized = normalizeArticle(text, { fixHeading: false });
+  const lines = normalized.split('\n');
+  const encoding = detectEncoding(Buffer.from(text, 'utf8'));
+  const hierarchy = auditHeadingHierarchy(normalized);
+  const links = extractLinks(normalized);
+  const placeholders = findPlaceholders(normalized);
+  const findings = [];
+
+  if (encoding.hasBom) findings.push({ severity: 'warning', code: 'UTF8_BOM', message: 'File starts with a UTF-8 BOM' });
+  if (encoding.lineEnding === 'CRLF' || encoding.lineEnding === 'mixed') {
+    findings.push({ severity: 'warning', code: 'NON_LF_LINE_ENDINGS', message: `Line endings: ${encoding.lineEnding}` });
+  }
+  if (!encoding.utf8Valid) findings.push({ severity: 'error', code: 'INVALID_UTF8', message: 'Content is not valid UTF-8' });
+  for (const issue of hierarchy.issues) {
+    findings.push({ severity: issue.code === 'NO_HEADINGS' ? 'warning' : 'error', code: issue.code, message: JSON.stringify(issue) });
+  }
+  if (links.obfuscatedUrls.length > 0) {
+    findings.push({
+      severity: 'warning',
+      code: 'OBFUSCATED_URLS',
+      message: `${links.obfuscatedUrls.length} bare URLs contain non-ASCII lookalike characters`,
+    });
+  }
+  if (links.bareUrls.some((u) => u.url.startsWith('http://'))) {
+    findings.push({ severity: 'warning', code: 'INSECURE_URLS', message: 'Article contains plain http:// URLs' });
+  }
+  if (placeholders.length > 0) {
+    findings.push({ severity: 'warning', code: 'UNRESOLVED_PLACEHOLDERS', message: `${placeholders.length} template placeholder token(s)` });
+  }
+
+  const candidateTitle = hierarchy.headings.find((h) => h.level === 1)?.text
+    || lines.find((l) => l.trim().length > 0)?.trim()
+    || name.replace(/\.md$/i, '');
+  const safeTitle = !SPAM_TITLE_RE.test(candidateTitle) && SAFE_TITLE_RE.test(candidateTitle)
+    ? candidateTitle
+    : name.replace(/\.md$/i, '');
+  return {
+    title: safeTitle,
+    encoding,
+    stats: {
+      bytes: Buffer.byteLength(text, 'utf8'),
+      lines: lines.length,
+      nonEmptyLines: lines.filter((l) => l.trim().length > 0).length,
+      headings: hierarchy.headings.length,
+      markdownLinks: links.markdownLinks.length,
+      images: links.images.length,
+      bareUrls: links.bareUrls.length,
+      obfuscatedUrls: links.obfuscatedUrls.length,
+    },
+    headingHierarchy: { valid: hierarchy.valid, issues: hierarchy.issues },
+    links: {
+      markdownLinks: links.markdownLinks.slice(0, 50),
+      images: links.images.slice(0, 50),
+      bareUrls: links.bareUrls.slice(0, 50),
+      obfuscatedUrls: links.obfuscatedUrls.slice(0, 50),
+    },
+    placeholders,
+    findings,
+    sha256: computeSha256(text),
+  };
+}
