@@ -76,3 +76,8 @@ async function main() {
     findings: entry.audit.findingCodes,
   }, null, 2));
 }
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
