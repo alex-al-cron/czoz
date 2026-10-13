@@ -64,3 +64,13 @@ export async function loadManifest(contentDir) {
   }
   return parsed;
 }
+
+/** Resolve a manifest entry path safely inside contentDir. */
+export function resolveArticlePath(contentDir, relativePath) {
+  const root = path.resolve(contentDir);
+  const resolved = path.resolve(root, relativePath);
+  if (resolved !== root && !resolved.startsWith(root + path.sep)) {
+    throw new ContentError('UNSAFE_PATH', `Article path escapes content root: ${relativePath}`);
+  }
+  return resolved;
+}
