@@ -45,3 +45,41 @@ export function detectEncoding(raw) {
 
   return { hasBom, lineEnding, utf8Valid, crlf, lf };
 }
+
+/** Normalize BOM, line endings, and known broken HTML heading markup. */
+export function normalizeArticle(text, options = {}) {
+  const { fixHeading = true } = options;
+  if (typeof text !== 'string') {
+    throw new ContentError('INVALID_INPUT', 'normalizeArticle expects a string');
+  }
+  let out = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  if (fixHeading) {
+    out = out.replace(MALFORMED_H1_RE, (_match, inner) => `# ${inner.trim()}`);
+  }
+  return out;
+}
+
+/** Extract both Markdown and HTML headings with source line numbers. */
+export function extractHeadings(text) {
+  const headings = [];
+  const lines = text.split('\n');
+  lines.forEach((line, index) => {
+    const md = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (md) {
+      headings.push({ level: md[1].length, text: md[2].trim(), line: index + 1, syntax: 'markdown' });
+      return;
+    }
+    const html = /^\s*<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>\s*(?:<\/strong>)?\s*$/i.exec(line);
+    if (html) {
+      headings.push({
+        level: Number(html[1]),
+        text: html[2].replace(/<[^>]+>/g, '').trim(),
+        line: index + 1,
+        syntax: 'html',
+      });
+    }
+  });
+  return headings;
+}
+
+/** Validate heading hierarchy: first heading should be level 1, no skipped levels. */
