@@ -96,3 +96,13 @@ export async function loadArticle(contentDir, entry) {
   }
   return { text, filePath, audit: auditArticle(text, entry.title) };
 }
+
+/** Load the manifest and all registered articles, verifying each one. */
+export async function loadContent(contentDir) {
+  const manifest = await loadManifest(contentDir);
+  const articles = [];
+  for (const entry of manifest.articles) {
+    articles.push({ entry, ...(await loadArticle(contentDir, entry)) });
+  }
+  return { manifest, articles };
+}
