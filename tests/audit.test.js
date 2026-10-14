@@ -30,3 +30,29 @@ test('detectEncoding identifies LF without BOM and rejects invalid input', () =>
   assert.equal(detectEncoding(Buffer.from('a\r\nb\n')).lineEnding, 'mixed');
   assert.throws(() => detectEncoding('not a buffer'), (err) => err instanceof ContentError && err.code === 'INVALID_INPUT');
 });
+
+test('normalizeArticle strips BOM, converts CRLF/CR, and repairs malformed heading', () => {
+  const input = '\uFEFF<strong><h1> 👉👉 标题 </h1></strong>\r\n正文\r第二行';
+  const output = normalizeArticle(input);
+  assert.equal(output, '# 👉👉 标题\n正文\n第二行');
+  assert.equal(normalizeArticle(input, { fixHeading: false }).includes('<h1>'), true);
+  assert.throws(() => normalizeArticle(null), (err) => err.code === 'INVALID_INPUT');
+});
+
+test('extractHeadings handles Markdown and HTML headings with line numbers', () => {
+  const headings = extractHeadings('# 一级\n\n## 二级\n<h3>三级</h3>');
+  assert.equal(headings.length, 3);
+  assert.deepEqual(headings.map((h) => [h.level, h.text, h.line]), [
+    [1, '一级', 1],
+    [2, '二级', 3],
+    [3, '三级', 4],
+  ]);
+});
+
+test('auditHeadingHierarchy flags missing H1, skipped levels, and raw HTML', () => {
+  const bad = auditHeadingHierarchy('## 二级\n#### 四级\n<h2>HTML</h2>');
+  assert.equal(bad.valid, false);
+  assert.deepEqual(bad.issues.map((i) => i.code), ['FIRST_HEADING_NOT_H1', 'SKIPPED_HEADING_LEVEL', 'RAW_HTML_HEADING']);
+  assert.equal(auditHeadingHierarchy('# 标题\n## 小节').valid, true);
+  assert.equal(auditHeadingHierarchy('无标题正文').issues[0].code, 'NO_HEADINGS');
+});
