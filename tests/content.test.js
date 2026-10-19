@@ -15,3 +15,33 @@ const validEntry = (overrides = {}) => ({
   ...overrides,
 });
 
+async function withTempDir(fn) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'czoz-content-'));
+  try {
+    return await fn(dir);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+test('validateManifestSchema accepts a valid manifest', () => {
+  const result = validateManifestSchema({ version: MANIFEST_VERSION, articles: [validEntry()] });
+  assert.deepEqual(result, { valid: true, errors: [] });
+});
+
+test('validateManifestSchema rejects bad version, missing fields, duplicates and unsafe paths', () => {
+  const result = validateManifestSchema({
+    version: 99,
+    articles: [
+      validEntry({ path: '../outside.md', sha256: '' }),
+      validEntry({ id: 'doc-1' }),
+    ],
+  });
+  assert.equal(result.valid, false);
+  assert.deepEqual(result.errors.map((e) => e.code), [
+    'UNSUPPORTED_VERSION',
+    'MISSING_FIELD',
+    'UNSAFE_PATH',
+    'DUPLICATE_ID',
+  ]);
+});
