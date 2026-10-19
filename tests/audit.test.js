@@ -69,3 +69,23 @@ test('extractLinks separates Markdown links, images, bare URLs, and obfuscated U
   assert.equal(links.bareUrls.length, 2);
   assert.deepEqual(links.obfuscatedUrls, ['http://1𝟏1𝑹𝒀.𝑪𝑪']);
 });
+
+test('findPlaceholders reports token occurrences and lines', () => {
+  assert.deepEqual(findPlaceholders('更新时间：{时间}\n注：{时间}'), [{ token: '{时间}', lines: [1, 2] }]);
+  assert.deepEqual(findPlaceholders('普通文本'), []);
+});
+
+test('auditArticle produces deterministic checksum and findings', () => {
+  const text = '# 标题\r\n更新时间：{时间}\r\nhttp://1𝟏1𝑹𝒀.𝑪𝑪';
+  const report = auditArticle(text, 'demo.md');
+  assert.equal(report.title, '标题');
+  assert.equal(report.sha256, computeSha256(text));
+  assert.equal(report.encoding.lineEnding, 'CRLF');
+  assert.deepEqual(report.findings.map((f) => f.code), ['NON_LF_LINE_ENDINGS', 'OBFUSCATED_URLS', 'INSECURE_URLS', 'UNRESOLVED_PLACEHOLDERS']);
+  assert.equal(MANIFEST_VERSION, 1);
+});
+
+test('auditArticle falls back to filename for spam-like titles', () => {
+  const report = auditArticle('# 👉👉 http://1𝟏1𝑹𝒀.𝑪𝑪 点击注册', '2026精品观察：博彩业-知乎城事.md');
+  assert.equal(report.title, '2026精品观察：博彩业-知乎城事');
+});
