@@ -56,3 +56,16 @@ test('auditHeadingHierarchy flags missing H1, skipped levels, and raw HTML', () 
   assert.equal(auditHeadingHierarchy('# 标题\n## 小节').valid, true);
   assert.equal(auditHeadingHierarchy('无标题正文').issues[0].code, 'NO_HEADINGS');
 });
+
+test('extractLinks separates Markdown links, images, bare URLs, and obfuscated URLs', () => {
+  const text = [
+    '# 标题',
+    '正常链接 [示例](https://example.com/a) 与图片 ![图](https://img.example.com/x.png)',
+    '裸链 http://1𝟏1𝑹𝒀.𝑪𝑪 与 http://plain.example.com',
+  ].join('\n');
+  const links = extractLinks(text);
+  assert.deepEqual(links.markdownLinks, [{ label: '示例', href: 'https://example.com/a' }]);
+  assert.deepEqual(links.images, [{ alt: '图', src: 'https://img.example.com/x.png' }]);
+  assert.equal(links.bareUrls.length, 2);
+  assert.deepEqual(links.obfuscatedUrls, ['http://1𝟏1𝑹𝒀.𝑪𝑪']);
+});
