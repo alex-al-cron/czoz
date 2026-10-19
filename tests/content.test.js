@@ -45,3 +45,14 @@ test('validateManifestSchema rejects bad version, missing fields, duplicates and
     'DUPLICATE_ID',
   ]);
 });
+
+test('validateManifestSchema rejects non-object root and missing articles', () => {
+  assert.equal(validateManifestSchema(null).errors[0].code, 'INVALID_MANIFEST');
+  assert.equal(validateManifestSchema({ version: MANIFEST_VERSION }).errors[0].code, 'MISSING_ARTICLES');
+});
+
+test('resolveArticlePath blocks directory traversal', () => {
+  const root = path.resolve('content');
+  assert.equal(resolveArticlePath(root, 'articles/a.md'), path.join(root, 'articles/a.md'));
+  assert.throws(() => resolveArticlePath(root, '../../etc/passwd'), (err) => err instanceof ContentError && err.code === 'UNSAFE_PATH');
+});
