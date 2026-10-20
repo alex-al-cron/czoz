@@ -1,0 +1,18 @@
+{
+  "contentDir": "content",
+  "manifestFile": "manifest.json",
+  "articlesDir": "articles",
+  "encoding": "utf-8",
+  "lineEnding": "LF",
+  "manifestVersion": 1,
+  "pathRules": {
+    "allowBackslashes": false,
+    "allowDotSegments": false,
+    "requireExtension": ".md"
+  },
+  "loading": {
+    "verifyChecksum": true,
+    "normalizeLineEndings": true,
+    "strict": false
+  }
+}
