@@ -30,3 +30,10 @@
 - 占位符：`更新时间：{时间}` 出现 2 处，未替换。
 - 其余正文包含大量博彩站群条目与 AI 资讯摘要拼接文本；原文如实保留，供后续里程碑清洗与拆解。
 
+## 使用方式
+
+```bash
+# 迁移根目录原始文章（可选 --remove-source 删除根目录原文件）
+node scripts/migrate-article.mjs
+node scripts/migrate-article.mjs --remove-source
+
