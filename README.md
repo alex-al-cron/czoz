@@ -46,3 +46,21 @@ node scripts/audit-content.mjs --strict
 node --test
 ```
 
+## 内容清单格式
+
+`content/manifest.json` 使用 `version: 1`，每篇文章包含：
+
+| 字段 | 说明 |
+| --- | --- |
+| `id` | 唯一标识 |
+| `path` | 相对 `content/` 的 Markdown 路径 |
+| `title` | 规范化后的标题（过滤推广字符标题时回退为文件名） |
+| `encoding` / `lineEnding` | 编码与换行符 |
+| `bytes` / `lines` | 文件大小与行数 |
+| `sha256` | 正文 UTF-8 SHA-256，用于 `src/content.js` 校验 |
+| `stats` | 标题、链接、图片、裸 URL 等统计 |
+| `audit` | 标题层级合法性与审计发现代码 |
+
+## 安全说明
+
+原始文章中的博彩推广链接与混淆域名仅作为被审计的原始内容存放，不应被解释为推荐或有效链接；任何渲染与发布流程都应先清洗或屏蔽此类内容。
