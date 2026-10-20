@@ -37,3 +37,12 @@
 node scripts/migrate-article.mjs
 node scripts/migrate-article.mjs --remove-source
 
+# 审计清单与文章（JSON 输出；--human 输出可读格式，--strict 遇到 error 级问题返回非零）
+node scripts/audit-content.mjs
+node scripts/audit-content.mjs --human
+node scripts/audit-content.mjs --strict
+
+# 运行单元测试
+node --test
+```
+
