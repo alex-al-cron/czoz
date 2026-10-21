@@ -2,16 +2,8 @@ import { createHash } from 'node:crypto';
 import { MANIFEST_VERSION } from './config.js';
 import { ContentError } from './errors.js';
 
-export const MANIFEST_VERSION = 1;
-
-export class ContentError extends Error {
-  constructor(code, message, details = {}) {
-    super(message);
-    this.name = 'ContentError';
-    this.code = code;
-    this.details = details;
-  }
-}
+export { MANIFEST_VERSION } from './config.js';
+export { ContentError } from './errors.js';
 
 const BOM = '\uFEFF';
 const HEADING_RE = /^(#{1,6})\s+(.+?)\s*#*\s*$/gm;
