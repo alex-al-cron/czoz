@@ -132,3 +132,39 @@ export function resolveContentPaths(config, cwd = PROJECT_ROOT) {
  * Build a resolved configuration.
  * Priority: config/defaults.json < configFile < manifest config < explicit overrides.
  */
+export function loadConfig(options = {}) {
+  const input = typeof options === 'string' ? { contentDir: options } : options;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new ContentError('CONFIG_INVALID', 'Configuration options must be an object or a path string');
+  }
+  const fileConfig = input.configFile ? readConfigFile(input.configFile) : {};
+  const manifestConfig = input.manifestConfig || {};
+  const explicit = { ...input };
+  delete explicit.configFile;
+  delete explicit.manifestConfig;
+
+  for (const [label, layer] of [['config file', fileConfig], ['manifest config', manifestConfig], ['options', explicit]]) {
+    const errors = validateConfigObject(layer, { allowRootKeys: label === 'options' });
+    if (errors.length > 0) {
+      throw new ContentError('CONFIG_INVALID', `Invalid ${label}: ${errors.map((e) => e.message).join('; ')}`, { errors });
+    }
+  }
+
+  const merged = mergeConfig(DEFAULT_CONFIG, fileConfig, manifestConfig, explicit);
+  const cwd = merged.cwd ? path.resolve(merged.cwd) : PROJECT_ROOT;
+  return {
+    ...merged,
+    paths: resolveContentPaths(merged, cwd),
+  };
+}
+
+/** Normalize a string, config object, or options object into a resolved config. */
+export function resolveConfigInput(input, options = {}) {
+  if (input === undefined || input === null) return loadConfig(options);
+  if (typeof input === 'string') return loadConfig({ ...options, contentDir: input });
+  if (typeof input !== 'object' || Array.isArray(input)) {
+    throw new ContentError('CONFIG_INVALID', 'Expected a content directory string or configuration object');
+  }
+  if (input.paths && input.contentDir) return input;
+  return loadConfig({ ...input, ...options });
+}
