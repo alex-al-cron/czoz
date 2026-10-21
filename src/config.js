@@ -94,3 +94,20 @@ export function validateConfigObject(config, { allowRootKeys = true } = {}) {
   }
   return errors;
 }
+
+/** Merge configuration layers in ascending priority; nested known sections are merged shallowly. */
+export function mergeConfig(...layers) {
+  const result = {};
+  for (const layer of layers) {
+    if (!layer) continue;
+    for (const [key, value] of Object.entries(layer)) {
+      if (key === 'cwd' || key === 'configFile' || key === 'paths') continue;
+      if (CONFIG_SECTIONS.has(key) && value && typeof value === 'object' && !Array.isArray(value)) {
+        result[key] = { ...(result[key] || {}), ...value };
+      } else {
+        result[key] = value;
+      }
+    }
+  }
+  return result;
+}
