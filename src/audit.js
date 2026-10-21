@@ -153,7 +153,7 @@ export function computeSha256(text) {
 export function auditArticle(text, name = 'untitled', options = {}) {
   const normalized = normalizeArticle(text, { fixHeading: false });
   const lines = normalized.split('\n');
-  const encoding = detectEncoding(Buffer.from(text, 'utf8'));
+  const encoding = options.encoding || detectEncoding(Buffer.from(text, 'utf8'));
   const hierarchy = auditHeadingHierarchy(normalized);
   const links = extractLinks(normalized);
   const placeholders = findPlaceholders(normalized);
