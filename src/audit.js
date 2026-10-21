@@ -150,7 +150,7 @@ export function computeSha256(text) {
 }
 
 /** Produce a structured audit report for a single article. */
-export function auditArticle(text, name = 'untitled') {
+export function auditArticle(text, name = 'untitled', options = {}) {
   const normalized = normalizeArticle(text, { fixHeading: false });
   const lines = normalized.split('\n');
   const encoding = detectEncoding(Buffer.from(text, 'utf8'));
