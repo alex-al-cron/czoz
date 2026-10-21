@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { MANIFEST_VERSION } from './config.js';
+import { ContentError } from './errors.js';
 
 export const MANIFEST_VERSION = 1;
 
