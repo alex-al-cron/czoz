@@ -111,3 +111,24 @@ export function mergeConfig(...layers) {
   }
   return result;
 }
+
+/** Resolve absolute paths for a configuration object relative to `cwd` (or project root). */
+export function resolveContentPaths(config, cwd = PROJECT_ROOT) {
+  const root = config.cwd ? path.resolve(config.cwd) : path.resolve(cwd);
+  const contentDir = path.isAbsolute(config.contentDir)
+    ? path.resolve(config.contentDir)
+    : path.resolve(root, config.contentDir);
+  return {
+    root,
+    contentDir,
+    manifestPath: path.join(contentDir, config.manifestFile),
+    articlesDir: path.isAbsolute(config.articlesDir)
+      ? path.resolve(config.articlesDir)
+      : path.join(contentDir, config.articlesDir),
+  };
+}
+
+/**
+ * Build a resolved configuration.
+ * Priority: config/defaults.json < configFile < manifest config < explicit overrides.
+ */
