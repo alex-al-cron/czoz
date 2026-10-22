@@ -90,3 +90,28 @@ export function validateManifestSchema(manifest, config = {}) {
   });
   return { valid: errors.length === 0, errors };
 }
+
+/** Parse a manifest JSON string, validating UTF-8, JSON syntax, and schema. */
+export function parseManifest(raw, { config = {}, filePath = 'manifest.json' } = {}) {
+  if (typeof raw !== 'string') {
+    throw new ContentError('MANIFEST_INVALID_JSON', `Manifest at ${filePath} must be UTF-8 text`, { filePath });
+  }
+  const encoding = detectEncoding(Buffer.from(raw, 'utf8'));
+  if (encoding.hasBom) {
+    throw new ContentError('MANIFEST_INVALID_JSON', `Manifest at ${filePath} must not start with a UTF-8 BOM`, { filePath });
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    throw new ContentError('MANIFEST_INVALID_JSON', `Invalid JSON in ${filePath}`, { filePath, cause: error.message });
+  }
+  const schema = validateManifestSchema(parsed, config);
+  if (!schema.valid) {
+    throw new ContentError('MANIFEST_INVALID_SCHEMA', `Manifest at ${filePath} failed schema validation`, {
+      filePath,
+      errors: schema.errors,
+    });
+  }
+  return parsed;
+}
