@@ -115,3 +115,19 @@ export function parseManifest(raw, { config = {}, filePath = 'manifest.json' } =
   }
   return parsed;
 }
+
+/** Read and parse manifest.json using the resolved config, checking schema. */
+export async function loadManifest(contentDir, options = {}) {
+  const config = resolveConfigInput(contentDir, options);
+  const manifestPath = config.paths.manifestPath;
+  let raw;
+  try {
+    raw = await readFile(manifestPath, 'utf8');
+  } catch (error) {
+    throw new ContentError('MANIFEST_NOT_FOUND', `Cannot read manifest at ${manifestPath}`, {
+      filePath: manifestPath,
+      cause: error.message,
+    });
+  }
+  return parseManifest(raw, { config, filePath: manifestPath });
+}
