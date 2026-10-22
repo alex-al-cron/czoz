@@ -18,3 +18,33 @@ export function resolveArticlePath(contentDir, relativePath, options = {}) {
 }
 
 /** Load an article, verify its checksum against the manifest, and audit it. */
+export async function loadArticle(contentDir, entry, options = {}) {
+  const config = resolveConfigInput(contentDir, options);
+  if (!entry || typeof entry !== 'object' || typeof entry.path !== 'string') {
+    throw new ContentError('INVALID_ENTRY', 'Article entry must be an object with a path');
+  }
+  const filePath = resolveArticlePath(config, entry.path);
+  let raw;
+  try {
+    raw = await readFile(filePath);
+  } catch (error) {
+    throw new ContentError('ARTICLE_NOT_FOUND', `Cannot read article at ${filePath}`, {
+      id: entry.id,
+      filePath,
+      cause: error.message,
+    });
+  }
+  const detected = detectEncoding(raw);
+  const text = raw.toString('utf8');
+  const normalized = config.loading?.normalizeLineEndings === false ? text : normalizeArticle(text, { fixHeading: false });
+  const actual = computeSha256(normalized);
+  if (config.loading?.verifyChecksum !== false && entry.sha256 && actual !== entry.sha256) {
+    throw new ContentError('CHECKSUM_MISMATCH', `Checksum mismatch for article "${entry.id}"`, {
+      id: entry.id,
+      expected: entry.sha256,
+      actual,
+    });
+  }
+  const audit = auditArticle(normalized, entry.title, { encoding: detected });
+  return { text: normalized, raw, filePath, audit, detected, encoding: detected };
+}
