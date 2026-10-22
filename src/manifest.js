@@ -39,3 +39,54 @@ export function normalizeRelativePath(relativePath, rules = {}) {
   }
   return segments.join('/');
 }
+
+/** Validate manifest schema and entry integrity without touching the filesystem. */
+export function validateManifestSchema(manifest, config = {}) {
+  const errors = [];
+  const expectedVersion = config.manifestVersion ?? MANIFEST_VERSION;
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    return { valid: false, errors: [{ code: 'INVALID_MANIFEST', message: 'Manifest must be an object' }] };
+  }
+  if (manifest.version !== expectedVersion) {
+    errors.push({ code: 'UNSUPPORTED_VERSION', message: `Expected version ${expectedVersion}, got ${manifest.version}` });
+  }
+  if (manifest.config !== undefined) {
+    for (const error of validateConfigObject(manifest.config, { allowRootKeys: false })) {
+      errors.push({ code: error.code, message: `manifest.config: ${error.message}` });
+    }
+  }
+  if (!Array.isArray(manifest.articles)) {
+    errors.push({ code: 'MISSING_ARTICLES', message: 'Manifest.articles must be an array' });
+    return { valid: false, errors };
+  }
+  const rules = config.pathRules || {};
+  const ids = new Set();
+  manifest.articles.forEach((entry, index) => {
+    const prefix = `articles[${index}]`;
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      errors.push({ code: 'INVALID_ENTRY', message: `${prefix} must be an object` });
+      return;
+    }
+    for (const field of REQUIRED_ENTRY_FIELDS) {
+      if (typeof entry[field] !== 'string' || entry[field].length === 0) {
+        errors.push({ code: 'MISSING_FIELD', message: `${prefix}.${field} is required` });
+      }
+    }
+    if (typeof entry.id === 'string') {
+      if (ids.has(entry.id)) errors.push({ code: 'DUPLICATE_ID', message: `${prefix}.id "${entry.id}" is duplicated` });
+      ids.add(entry.id);
+    }
+    if (typeof entry.sha256 === 'string' && entry.sha256.length > 0 && !SHA256_RE.test(entry.sha256)) {
+      errors.push({ code: 'INVALID_CHECKSUM', message: `${prefix}.sha256 must be a 64-character hex digest` });
+    }
+    if (typeof entry.path === 'string') {
+      try {
+        normalizeRelativePath(entry.path, rules);
+      } catch (error) {
+        const code = error.code === 'INVALID_EXTENSION' || error.code === 'INVALID_PATH' ? error.code : 'UNSAFE_PATH';
+        errors.push({ code, message: `${prefix}.path: ${error.message}` });
+      }
+    }
+  });
+  return { valid: errors.length === 0, errors };
+}
