@@ -48,3 +48,14 @@ export async function loadArticle(contentDir, entry, options = {}) {
   const audit = auditArticle(normalized, entry.title, { encoding: detected });
   return { text: normalized, raw, filePath, audit, detected, encoding: detected };
 }
+
+/** Load the manifest and all registered articles, verifying each one. */
+export async function loadContent(contentDir, options = {}) {
+  const config = resolveConfigInput(contentDir, options);
+  const manifest = await loadManifest(config);
+  const articles = [];
+  for (const entry of manifest.articles) {
+    articles.push({ entry, ...(await loadArticle(config, entry)) });
+  }
+  return { config, manifest, articles };
+}
