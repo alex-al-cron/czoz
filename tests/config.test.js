@@ -50,3 +50,11 @@ test('loadConfig applies file < manifest < explicit option priority', async () =
     assert.equal(config.paths.contentDir, path.join(dir, 'from-options'));
   });
 });
+
+test('loadConfig accepts a directory string and normalizes config inputs', () => {
+  const config = loadConfig('custom-content');
+  assert.equal(config.contentDir, 'custom-content');
+  assert.equal(resolveConfigInput(path.join(os.tmpdir(), 'docs')).contentDir, path.join(os.tmpdir(), 'docs'));
+  const resolved = resolveConfigInput(config);
+  assert.strictEqual(resolved, config);
+});
