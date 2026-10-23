@@ -23,3 +23,30 @@ test('loadConfig resolves absolute paths against the project root by default', (
   assert.equal(config.paths.manifestPath, path.resolve('content/manifest.json'));
   assert.equal(config.paths.articlesDir, path.resolve('content/articles'));
 });
+
+test('loadConfig applies file < manifest < explicit option priority', async () => {
+  await withTempDir(async (dir) => {
+    const file = path.join(dir, 'custom.json');
+    await writeFile(file, JSON.stringify({
+      contentDir: 'from-file',
+      encoding: 'utf-8',
+      pathRules: { allowBackslashes: false, requireExtension: '.md' },
+      loading: { verifyChecksum: false, strict: true },
+    }), 'utf8');
+    const config = loadConfig({
+      cwd: dir,
+      configFile: file,
+      manifestConfig: { contentDir: 'from-manifest', loading: { normalizeLineEndings: false } },
+      contentDir: 'from-options',
+      pathRules: { allowDotSegments: true },
+    });
+    assert.equal(config.contentDir, 'from-options');
+    assert.equal(config.encoding, 'utf-8');
+    assert.equal(config.pathRules.allowDotSegments, true);
+    assert.equal(config.pathRules.requireExtension, '.md');
+    assert.equal(config.loading.verifyChecksum, false);
+    assert.equal(config.loading.normalizeLineEndings, false);
+    assert.equal(config.loading.strict, true);
+    assert.equal(config.paths.contentDir, path.join(dir, 'from-options'));
+  });
+});
