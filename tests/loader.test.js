@@ -66,3 +66,27 @@ test('loadArticle verifies checksum, exposes detection and audit', async () => {
     );
   });
 });
+
+test('loadArticle normalizes CRLF before checksum unless disabled', async () => {
+  await withTempDir(async (dir) => {
+    await createFixture(dir, { 'articles/doc-1.md': '# 文档一\r\n' });
+    const normalized = await loadArticle(dir, validEntry());
+    assert.equal(normalized.text, '# 文档一\n');
+    assert.equal(normalized.detected.lineEnding, 'CRLF');
+    assert.equal(normalized.audit.encoding.lineEnding, 'CRLF');
+
+    const rawMode = await loadArticle(dir, { ...validEntry(), sha256: computeSha256('# 文档一\r\n') }, {
+      loading: { verifyChecksum: true, normalizeLineEndings: false },
+    });
+    assert.equal(rawMode.text, '# 文档一\r\n');
+    assert.equal(rawMode.audit.encoding.lineEnding, 'CRLF');
+  });
+});
+
+test('loadArticle supports skipping checksum verification', async () => {
+  await withTempDir(async (dir) => {
+    await createFixture(dir);
+    const loaded = await loadArticle(dir, validEntry({ sha256: '0'.repeat(64) }), { loading: { verifyChecksum: false } });
+    assert.equal(loaded.audit.title, '文档一');
+  });
+});
