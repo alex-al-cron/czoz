@@ -58,3 +58,71 @@ test('loadConfig accepts a directory string and normalizes config inputs', () =>
   const resolved = resolveConfigInput(config);
   assert.strictEqual(resolved, config);
 });
+
+test('readConfigFile and loadConfig report missing, invalid JSON, and invalid config', async () => {
+  await withTempDir(async (dir) => {
+    const missing = path.join(dir, 'missing.json');
+    assert.throws(() => readConfigFile(missing), (err) => err instanceof ContentError && err.code === 'CONFIG_NOT_FOUND');
+    assert.throws(() => loadConfig({ configFile: missing }), (err) => err.code === 'CONFIG_NOT_FOUND');
+
+    const badJson = path.join(dir, 'bad.json');
+    await writeFile(badJson, '{oops', 'utf8');
+    assert.throws(() => readConfigFile(badJson), (err) => err.code === 'CONFIG_INVALID_JSON');
+
+    const arrayJson = path.join(dir, 'array.json');
+    await writeFile(arrayJson, '[]', 'utf8');
+    assert.throws(() => readConfigFile(arrayJson), (err) => err.code === 'CONFIG_INVALID');
+
+    const unknown = path.join(dir, 'unknown.json');
+    await writeFile(unknown, JSON.stringify({ typo: true }), 'utf8');
+    assert.throws(() => loadConfig({ configFile: unknown }), (err) => err.code === 'CONFIG_INVALID' && err.details.errors[0].code === 'UNKNOWN_CONFIG_KEY');
+  });
+});
+
+test('validateConfigObject checks types, versions, encodings and nested sections', () => {
+  assert.deepEqual(validateConfigObject(DEFAULT_CONFIG), []);
+  const errors = validateConfigObject({
+    manifestVersion: 99,
+    manifestFile: '../escape.json',
+    encoding: 'latin1',
+    lineEnding: 'CR',
+    pathRules: { allowBackslashes: 'yes' },
+    loading: [],
+    extra: 1,
+  });
+  assert.deepEqual(errors.map((e) => e.code), [
+    'UNKNOWN_CONFIG_KEY',
+    'UNSAFE_PATH',
+    'UNSUPPORTED_ENCODING',
+    'UNSUPPORTED_LINE_ENDING',
+    'UNSUPPORTED_VERSION',
+    'CONFIG_INVALID',
+    'CONFIG_INVALID',
+  ]);
+  assert.equal(validateConfigObject({ contentDir: '' })[0].code, 'CONFIG_INVALID');
+});
+
+test('mergeConfig shallowly merges nested sections without mutating inputs', () => {
+  const base = { pathRules: { allowBackslashes: false }, loading: { strict: false } };
+  const merged = mergeConfig(base, { pathRules: { allowDotSegments: true }, cwd: 'ignored' });
+  assert.deepEqual(merged, {
+    pathRules: { allowBackslashes: false, allowDotSegments: true },
+    loading: { strict: false },
+  });
+  assert.deepEqual(base.pathRules, { allowBackslashes: false });
+});
+
+test('resolveContentPaths supports absolute directories and cwd overrides', () => {
+  const abs = path.join(os.tmpdir(), 'czoz-abs-content');
+  const paths = resolveContentPaths({ contentDir: abs, manifestFile: 'manifest.json', articlesDir: 'articles' }, os.tmpdir());
+  assert.equal(paths.contentDir, abs);
+  assert.equal(paths.manifestPath, path.join(abs, 'manifest.json'));
+  assert.equal(paths.articlesDir, path.join(abs, 'articles'));
+  const relative = resolveContentPaths({ contentDir: 'docs', manifestFile: 'manifest.json', articlesDir: 'articles' }, os.tmpdir());
+  assert.equal(relative.contentDir, path.join(os.tmpdir(), 'docs'));
+});
+
+test('config/defaults.json on disk matches DEFAULT_CONFIG', async () => {
+  const raw = await readFile(new URL('../config/defaults.json', import.meta.url), 'utf8');
+  assert.deepEqual(JSON.parse(raw), DEFAULT_CONFIG);
+});
