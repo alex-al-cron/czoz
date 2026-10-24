@@ -42,3 +42,27 @@ test('resolveArticlePath honors custom root and pathRules', async () => {
     assert.equal(resolveArticlePath(config, 'notes\\a.txt'), path.join(dir, 'notes/a.txt'));
   });
 });
+
+test('loadArticle verifies checksum, exposes detection and audit', async () => {
+  await withTempDir(async (dir) => {
+    await createFixture(dir);
+    const ok = await loadArticle(dir, validEntry());
+    assert.equal(ok.text, '# 文档一\n');
+    assert.equal(ok.audit.title, '文档一');
+    assert.equal(ok.detected.lineEnding, 'LF');
+    assert.equal(ok.filePath, path.join(dir, 'articles/doc-1.md'));
+
+    await assert.rejects(
+      () => loadArticle(dir, validEntry({ sha256: 'deadbeef' })),
+      (err) => err.code === 'CHECKSUM_MISMATCH',
+    );
+    await assert.rejects(
+      () => loadArticle(dir, validEntry({ path: 'articles/missing.md' })),
+      (err) => err.code === 'ARTICLE_NOT_FOUND',
+    );
+    await assert.rejects(
+      () => loadArticle(dir, null),
+      (err) => err.code === 'INVALID_ENTRY',
+    );
+  });
+});
