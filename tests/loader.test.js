@@ -90,3 +90,28 @@ test('loadArticle supports skipping checksum verification', async () => {
     assert.equal(loaded.audit.title, '文档一');
   });
 });
+
+test('loadContent returns resolved config, manifest and audited articles', async () => {
+  await withTempDir(async (dir) => {
+    await createFixture(dir);
+    const { config, manifest, articles } = await loadContent(dir);
+    assert.equal(config.paths.contentDir, dir);
+    assert.equal(manifest.version, MANIFEST_VERSION);
+    assert.equal(articles.length, 1);
+    assert.equal(articles[0].entry.id, 'doc-1');
+    assert.equal(articles[0].audit.title, '文档一');
+  });
+});
+
+test('loadContent loads the repository manifest and migrated article', async () => {
+  const contentDir = path.resolve('content');
+  const { manifest, articles } = await loadContent(contentDir);
+  assert.equal(manifest.version, MANIFEST_VERSION);
+  assert.equal(articles.length, 1);
+  assert.equal(articles[0].entry.id, 'zhihu-city-2026-gambling-industry');
+  assert.equal(articles[0].audit.encoding.hasBom, false);
+  assert.equal(articles[0].audit.encoding.lineEnding, 'LF');
+  assert.equal(articles[0].audit.headingHierarchy.valid, true);
+  assert.equal(articles[0].audit.stats.images, 6);
+  assert.equal(articles[0].audit.stats.obfuscatedUrls, 3);
+});
