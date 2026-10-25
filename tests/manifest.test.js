@@ -74,3 +74,34 @@ test('validateManifestSchema rejects non-object roots and missing articles', () 
   assert.equal(validateManifestSchema([]).errors[0].code, 'INVALID_MANIFEST');
   assert.equal(validateManifestSchema({ version: MANIFEST_VERSION }).errors[0].code, 'MISSING_ARTICLES');
 });
+
+test('parseManifest enforces UTF-8 without BOM, JSON syntax and schema', () => {
+  const text = `${JSON.stringify(validManifest(), null, 2)}\n`;
+  assert.deepEqual(parseManifest(text), validManifest());
+  assert.throws(() => parseManifest(`\uFEFF${text}`), (err) => err.code === 'MANIFEST_INVALID_JSON');
+  assert.throws(() => parseManifest('{bad json'), (err) => err.code === 'MANIFEST_INVALID_JSON');
+  assert.throws(() => parseManifest('{}'), (err) => err.code === 'MANIFEST_INVALID_SCHEMA' && err.details.errors[0].code === 'UNSUPPORTED_VERSION');
+  assert.throws(() => parseManifest(123), (err) => err.code === 'MANIFEST_INVALID_JSON');
+});
+
+test('loadManifest honors custom manifestFile and pathRules from config', async () => {
+  await withTempDir(async (dir) => {
+    await mkdir(path.join(dir, 'content'), { recursive: true });
+    const entry = validEntry({ path: 'articles\\win.md' });
+    await writeFile(path.join(dir, 'content', 'custom.json'), JSON.stringify(validManifest({ articles: [entry] })), 'utf8');
+    const loaded = await loadManifest(dir, { manifestFile: 'custom.json', pathRules: { allowBackslashes: true } });
+    assert.equal(loaded.articles[0].path, 'articles\\win.md');
+    await assert.rejects(
+      () => loadManifest(dir, { manifestFile: 'custom.json' }),
+      (err) => err.code === 'MANIFEST_INVALID_SCHEMA' && err.details.errors.some((e) => e.code === 'UNSAFE_PATH'),
+    );
+  });
+});
+
+test('loadManifest reports missing and malformed JSON files', async () => {
+  await withTempDir(async (dir) => {
+    await assert.rejects(() => loadManifest(dir), (err) => err.code === 'MANIFEST_NOT_FOUND');
+    await writeFile(path.join(dir, 'manifest.json'), '{bad json', 'utf8');
+    await assert.rejects(() => loadManifest(dir), (err) => err.code === 'MANIFEST_INVALID_JSON');
+  });
+});
