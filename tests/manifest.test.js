@@ -68,3 +68,9 @@ test('validateManifestSchema detects version, field, checksum, path, duplicate a
     'INVALID_ENTRY',
   ]);
 });
+
+test('validateManifestSchema rejects non-object roots and missing articles', () => {
+  assert.equal(validateManifestSchema(null).errors[0].code, 'INVALID_MANIFEST');
+  assert.equal(validateManifestSchema([]).errors[0].code, 'INVALID_MANIFEST');
+  assert.equal(validateManifestSchema({ version: MANIFEST_VERSION }).errors[0].code, 'MISSING_ARTICLES');
+});
