@@ -17,3 +17,29 @@ const validEntry = (overrides = {}) => ({
   ...overrides,
 });
 
+const validManifest = (overrides = {}) => ({
+  version: MANIFEST_VERSION,
+  articles: [validEntry()],
+  ...overrides,
+});
+
+test('normalizeRelativePath validates and normalizes POSIX relative paths', () => {
+  assert.equal(normalizeRelativePath('articles/doc-1.md'), 'articles/doc-1.md');
+  assert.equal(normalizeRelativePath('articles/SUB/doc.MD'), 'articles/SUB/doc.MD');
+  assert.equal(normalizeRelativePath('articles/notes.txt', { requireExtension: false }), 'articles/notes.txt');
+  assert.equal(normalizeRelativePath('articles\\doc.md', { allowBackslashes: true }), 'articles/doc.md');
+  assert.equal(normalizeRelativePath('articles/./doc.md', { allowDotSegments: true }), 'articles/doc.md');
+});
+
+test('normalizeRelativePath rejects absolute paths, traversal, NUL bytes and bad extensions', () => {
+  for (const bad of ['../outside.md', 'articles/../outside.md', '/etc/passwd', 'C:\\win.md', 'articles\\doc.md', 'articles//doc.md', '', '   ']) {
+    assert.throws(() => normalizeRelativePath(bad), (err) => err instanceof ContentError);
+  }
+  assert.throws(() => normalizeRelativePath('articles/a.md\0'), (err) => err.code === 'UNSAFE_PATH');
+  assert.throws(() => normalizeRelativePath('articles/notes.txt'), (err) => err.code === 'INVALID_EXTENSION');
+});
+
+test('validateManifestSchema accepts valid manifest with optional config', () => {
+  assert.deepEqual(validateManifestSchema(validManifest()), { valid: true, errors: [] });
+  assert.deepEqual(validateManifestSchema(validManifest({ config: { encoding: 'utf-8' } })), { valid: true, errors: [] });
+});
