@@ -14,7 +14,7 @@ const CONFIG_SECTIONS = new Set(['pathRules', 'loading']);
 const SUPPORTED_ENCODINGS = new Set(['utf-8', 'utf8']);
 const SUPPORTED_LINE_ENDINGS = new Set(['LF', 'CRLF', 'none']);
 
-/** Read a JSON configuration file, wrapping I/O and parse failures in ContentError. */
+/** Read a JSON configuration file, wrapping I/O and parse failures in ConfigError. */
 export function readConfigFile(filePath) {
   const resolved = path.isAbsolute(filePath) ? filePath : path.resolve(PROJECT_ROOT, filePath);
   let raw;
