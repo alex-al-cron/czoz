@@ -43,3 +43,28 @@ test('validateManifestSchema accepts valid manifest with optional config', () =>
   assert.deepEqual(validateManifestSchema(validManifest()), { valid: true, errors: [] });
   assert.deepEqual(validateManifestSchema(validManifest({ config: { encoding: 'utf-8' } })), { valid: true, errors: [] });
 });
+
+test('validateManifestSchema detects version, field, checksum, path, duplicate and config errors', () => {
+  const result = validateManifestSchema({
+    version: 99,
+    config: { lineEnding: 'CR', unknown: 1 },
+    articles: [
+      validEntry({ path: '../outside.md', sha256: 'xyz' }),
+      validEntry({ id: 'doc-1', path: 'articles\\doc.md' }),
+      validEntry({ id: 'doc-2', path: 'articles/doc-2.md', sha256: '' }),
+      null,
+    ],
+  });
+  assert.equal(result.valid, false);
+  assert.deepEqual(result.errors.map((e) => e.code), [
+    'UNSUPPORTED_VERSION',
+    'UNKNOWN_CONFIG_KEY',
+    'UNSUPPORTED_LINE_ENDING',
+    'INVALID_CHECKSUM',
+    'UNSAFE_PATH',
+    'UNSAFE_PATH',
+    'DUPLICATE_ID',
+    'MISSING_FIELD',
+    'INVALID_ENTRY',
+  ]);
+});
