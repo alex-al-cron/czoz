@@ -21,7 +21,7 @@ export function readConfigFile(filePath) {
   try {
     raw = readFileSync(resolved, 'utf8');
   } catch (error) {
-    throw new ContentError('CONFIG_NOT_FOUND', `Cannot read config file at ${resolved}`, { cause: error.message });
+    throw new ConfigError('CONFIG_NOT_FOUND', `Cannot read config file at ${resolved}`, { cause: error.message });
   }
   let parsed;
   try {
