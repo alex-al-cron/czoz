@@ -138,7 +138,7 @@ export function resolveContentPaths(config, cwd = PROJECT_ROOT) {
 export function loadConfig(options = {}) {
   const input = typeof options === 'string' ? { contentDir: options } : options;
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new ContentError('CONFIG_INVALID', 'Configuration options must be an object or a path string');
+    throw new ConfigError('CONFIG_INVALID', 'Configuration options must be an object or a path string');
   }
   const fileConfig = input.configFile ? readConfigFile(input.configFile) : {};
   const manifestConfig = input.manifestConfig || {};
