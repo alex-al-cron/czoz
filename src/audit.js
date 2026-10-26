@@ -206,6 +206,8 @@ export function auditArticle(text, name = 'untitled', options = {}) {
       images: links.images.length,
       bareUrls: links.bareUrls.length,
       obfuscatedUrls: links.obfuscatedUrls.length,
+      errors: markdown.stats.errors,
+      warnings: markdown.stats.warnings,
     },
     headingHierarchy: { valid: hierarchy.valid, issues: hierarchy.issues },
     links: {
