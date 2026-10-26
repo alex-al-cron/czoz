@@ -166,7 +166,7 @@ export function resolveConfigInput(input, options = {}) {
   if (input === undefined || input === null) return loadConfig(options);
   if (typeof input === 'string') return loadConfig({ ...options, contentDir: input });
   if (typeof input !== 'object' || Array.isArray(input)) {
-    throw new ContentError('CONFIG_INVALID', 'Expected a content directory string or configuration object');
+    throw new ConfigError('CONFIG_INVALID', 'Expected a content directory string or configuration object');
   }
   if (input.paths && input.contentDir) return input;
   return loadConfig({ ...input, ...options });
