@@ -149,7 +149,7 @@ export function loadConfig(options = {}) {
   for (const [label, layer] of [['config file', fileConfig], ['manifest config', manifestConfig], ['options', explicit]]) {
     const errors = validateConfigObject(layer, { allowRootKeys: label === 'options' });
     if (errors.length > 0) {
-      throw new ContentError('CONFIG_INVALID', `Invalid ${label}: ${errors.map((e) => e.message).join('; ')}`, { errors });
+      throw new ConfigError('CONFIG_INVALID', `Invalid ${label}: ${errors.map((e) => e.message).join('; ')}`, { errors });
     }
   }
 
