@@ -183,7 +183,12 @@ export function auditArticle(text, name = 'untitled', options = {}) {
     findings.push({ severity: 'warning', code: 'UNRESOLVED_PLACEHOLDERS', message: `${placeholders.length} template placeholder token(s)` });
   }
 
-  const candidateTitle = hierarchy.headings.find((h) => h.level === 1)?.text
+  // Core Markdown validation (frontmatter, heading levels, empty sections, code fences, relative links).
+  const markdown = validateMarkdown(normalized, options.validation || {});
+  findings.push(...markdown.findings);
+
+  const candidateTitle = markdown.frontmatter.data.title
+    || hierarchy.headings.find((h) => h.level === 1)?.text
     || lines.find((l) => l.trim().length > 0)?.trim()
     || name.replace(/\.md$/i, '');
   const safeTitle = !SPAM_TITLE_RE.test(candidateTitle) && SAFE_TITLE_RE.test(candidateTitle)
