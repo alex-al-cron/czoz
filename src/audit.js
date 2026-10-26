@@ -215,6 +215,7 @@ export function auditArticle(text, name = 'untitled', options = {}) {
       images: links.images.slice(0, 50),
       bareUrls: links.bareUrls.slice(0, 50),
       obfuscatedUrls: links.obfuscatedUrls.slice(0, 50),
+      checked: markdown.links.slice(0, 50),
     },
     placeholders,
     findings,
