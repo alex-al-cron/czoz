@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { MANIFEST_VERSION } from './config.js';
-import { ContentError } from './errors.js';
+import { ContentError } from './errors/index.js';
+import { validateMarkdown } from './core/validator/index.js';
 
 export { MANIFEST_VERSION } from './config.js';
 export { ContentError } from './errors.js';
