@@ -27,7 +27,7 @@ export function readConfigFile(filePath) {
   try {
     parsed = JSON.parse(raw);
   } catch (error) {
-    throw new ContentError('CONFIG_INVALID_JSON', `Invalid JSON in config file ${resolved}`, { cause: error.message });
+    throw new ConfigError('CONFIG_INVALID_JSON', `Invalid JSON in config file ${resolved}`, { cause: error.message });
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new ContentError('CONFIG_INVALID', 'Config file must contain a JSON object', { path: resolved });
