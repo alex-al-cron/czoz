@@ -64,6 +64,9 @@ export function validateConfigObject(config, { allowRootKeys = true } = {}) {
   if (config.articlesDir !== undefined && (typeof config.articlesDir !== 'string' || config.articlesDir.trim() === '')) {
     errors.push({ code: 'CONFIG_INVALID', message: 'articlesDir must be a non-empty string' });
   }
+  if (config.cwd !== undefined && (typeof config.cwd !== 'string' || config.cwd.trim() === '')) {
+    errors.push({ code: 'CONFIG_INVALID', message: 'cwd must be a non-empty string' });
+  }
   if (config.encoding !== undefined && !SUPPORTED_ENCODINGS.has(String(config.encoding).toLowerCase())) {
     errors.push({ code: 'UNSUPPORTED_ENCODING', message: `Unsupported encoding: ${config.encoding}` });
   }
