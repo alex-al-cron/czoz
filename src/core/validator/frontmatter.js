@@ -85,3 +85,23 @@ export function parseFrontmatter(text) {
   result.findings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
   return result;
 }
+
+/** Decode a subset of YAML scalar values: quoted strings, booleans, numbers, inline arrays. */
+function parseScalar(raw) {
+  const value = raw.trim();
+  if (value === '') return '';
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    const quote = value[0];
+    const inner = value.slice(1, -1);
+    return quote === '"' ? inner.replace(/\\(["\\nrt])/g, (_m, c) => ({ n: '\n', r: '\r', t: '\t' }[c] ?? c)) : inner.replace(/''/g, "'");
+  }
+  if (value.startsWith('[') && value.endsWith(']')) {
+    const items = value.slice(1, -1).split(',').map((item) => parseScalar(item.trim())).filter((item) => item !== '');
+    return items;
+  }
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  if (value === 'null' || value === '~') return null;
+  if (/^-?\d+(\.\d+)?$/.test(value)) return Number(value);
+  return value.replace(/\s+#\s.*$/, '').trim();
+}
