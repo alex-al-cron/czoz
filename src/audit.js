@@ -217,6 +217,8 @@ export function auditArticle(text, name = 'untitled', options = {}) {
       obfuscatedUrls: links.obfuscatedUrls.slice(0, 50),
       checked: markdown.links.slice(0, 50),
     },
+    frontmatter: markdown.frontmatter,
+    validation: { valid: markdown.valid, stats: markdown.stats },
     placeholders,
     findings,
     sha256: computeSha256(text),
