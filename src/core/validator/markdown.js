@@ -33,3 +33,79 @@ export function headingAnchors(headings) {
 }
 
 /** Scan fenced code blocks, heading levels, and link syntax of a Markdown body. */
+export function validateMarkdownSyntax(text, { bodyStartLine = 1 } = {}) {
+  if (typeof text !== 'string') {
+    throw new TypeError('validateMarkdownSyntax expects a string');
+  }
+  const findings = [];
+  const lines = text.split('\n');
+  const codeLineFlags = new Array(lines.length).fill(false);
+  let fence = null;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const lineNo = bodyStartLine + i;
+    const line = lines[i];
+    const match = FENCE_RE.exec(line);
+    if (match) {
+      const marker = match[1];
+      const info = match[2].trim();
+      if (!fence) {
+        fence = { char: marker[0], len: marker.length, line: lineNo };
+        codeLineFlags[i] = true;
+        continue;
+      }
+      if (marker[0] === fence.char && marker.length >= fence.len && !info.includes('`')) {
+        fence = null;
+        codeLineFlags[i] = true;
+        continue;
+      }
+    }
+    if (fence) codeLineFlags[i] = true;
+  }
+  if (fence) {
+    findings.push(finding('UNCLOSED_CODE_FENCE', `Code fence opened at line ${fence.line} is never closed`, { line: fence.line }));
+  }
+
+  const links = [];
+  // Links inside fenced code blocks are documentation examples, not live links.
+  for (let i = 0; i < lines.length; i += 1) {
+    if (codeLineFlags[i]) continue;
+    const lineNo = bodyStartLine + i;
+    for (const match of lines[i].matchAll(INLINE_LINK_RE)) {
+      const [, bang, label, target] = match;
+      const isImage = bang === '!';
+      links.push({
+        isImage,
+        label,
+        target: target.trim(),
+        line: lineNo,
+        raw: match[0],
+      });
+      if (label.trim() === '' && !isImage) {
+        findings.push(finding('EMPTY_LINK_LABEL', 'Markdown link has an empty label', { line: lineNo }));
+      }
+      if (target.trim() === '') {
+        findings.push(finding('EMPTY_LINK_TARGET', 'Markdown link/image has an empty destination', { line: lineNo }));
+      }
+    }
+    // Detect unclosed `[label](` or `![alt](` fragments on a prose line.
+    const dangling = /(?:!?)\[[^\]\n]*\]\((?![^\)\n]*\))/g;
+    for (const match of lines[i].matchAll(dangling)) {
+      findings.push(finding('MALFORMED_LINK', `Unclosed Markdown link: ${match[0]}`, { line: lineNo }));
+    }
+  }
+
+  const headings = extractHeadings(text).map((h) => ({ ...h, line: h.line + bodyStartLine - 1 }));
+  const outsideFence = headings.filter((h) => !codeLineFlags[h.line - bodyStartLine]);
+  for (const heading of outsideFence) {
+    if (heading.text === '' || heading.text.replace(/<[^>]+>/g, '').trim() === '') {
+      findings.push(finding('EMPTY_HEADING', 'Heading has empty text', { line: heading.line }));
+    }
+    if (heading.level > 6) {
+      findings.push(finding('HEADING_LEVEL_OUT_OF_RANGE', `Heading level ${heading.level} exceeds 6`, { line: heading.line }));
+    }
+  }
+
+  findings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
+  return { findings, links, headings: outsideFence, codeLineFlags };
+}
