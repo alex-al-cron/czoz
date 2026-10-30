@@ -87,3 +87,13 @@ const DEFINITIONS = Object.freeze({
   RELATIVE_LINK_NOT_FOUND: ['VALIDATION', 'error', 'Relative link target does not exist'],
   BROKEN_ANCHOR: ['VALIDATION', 'error', 'Fragment anchor does not match any heading'],
 });
+
+/** Lookup table for metadata of every known error code. */
+export const ERROR_CODES = Object.freeze(
+  Object.fromEntries(
+    Object.entries(DEFINITIONS).map(([code, [category, severity, description]]) => [
+      code,
+      Object.freeze({ code, category, severity, description, exitCode: CATEGORY_EXIT[category] ?? EXIT_CODES.INTERNAL }),
+    ]),
+  ),
+);
