@@ -97,3 +97,14 @@ export const ERROR_CODES = Object.freeze(
     ]),
   ),
 );
+
+/** Resolve metadata for a code, falling back to a generic VALIDATION entry. */
+export function getErrorMeta(code) {
+  return ERROR_CODES[code] || {
+    code: String(code || 'UNKNOWN_ERROR'),
+    category: 'VALIDATION',
+    severity: 'error',
+    description: 'Unclassified error',
+    exitCode: EXIT_CODES.VALIDATION,
+  };
+}
