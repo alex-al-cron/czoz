@@ -109,3 +109,28 @@ export function validateMarkdownSyntax(text, { bodyStartLine = 1 } = {}) {
   findings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
   return { findings, links, headings: outsideFence, codeLineFlags };
 }
+
+/** Validate heading hierarchy for a document body. */
+export function validateHeadingHierarchy(headings, { bodyStartLine = 1 } = {}) {
+  const findings = [];
+  if (headings.length === 0) {
+    findings.push(finding('NO_HEADINGS', 'Document has no headings', { line: bodyStartLine }));
+    return { valid: false, findings };
+  }
+  if (headings[0].level !== 1) {
+    findings.push(finding('FIRST_HEADING_NOT_H1', `First heading is H${headings[0].level}, expected H1`, { line: headings[0].line, level: headings[0].level }));
+  }
+  for (let i = 1; i < headings.length; i += 1) {
+    if (headings[i].level > headings[i - 1].level + 1) {
+      findings.push(finding(
+        'SKIPPED_HEADING_LEVEL',
+        `Heading level jumps from H${headings[i - 1].level} to H${headings[i].level}`,
+        { line: headings[i].line, from: headings[i - 1].level, to: headings[i].level },
+      ));
+    }
+  }
+  for (const heading of headings.filter((h) => h.syntax === 'html')) {
+    findings.push(finding('RAW_HTML_HEADING', 'Raw HTML heading should be replaced with Markdown syntax', { line: heading.line }));
+  }
+  return { valid: findings.length === 0, findings };
+}
