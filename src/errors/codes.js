@@ -108,3 +108,8 @@ export function getErrorMeta(code) {
     exitCode: EXIT_CODES.VALIDATION,
   };
 }
+
+/** Exit status for a category name. */
+export function exitCodeForCategory(category) {
+  return CATEGORY_EXIT[category] ?? EXIT_CODES.INTERNAL;
+}
