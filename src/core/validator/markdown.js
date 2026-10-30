@@ -165,3 +165,65 @@ export function validateEmptySections(text, headings, { bodyStartLine = 1, codeL
 }
 
 /** Validate link destinations: schemes, unsafe encoding, path traversal, anchors, and targets. */
+export function validateLinks(links, anchors, { baseDir = '', existsSync = () => true, allowedSchemes = ALLOWED_SCHEMES } = {}) {
+  const findings = [];
+  const anchorSet = new Set(anchors.map((a) => a.anchor));
+  const safeDecode = (value) => {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return null;
+    }
+  };
+
+  for (const link of links) {
+    const target = link.target;
+    if (!target) continue; // reported as EMPTY_LINK_TARGET
+    const line = link.line;
+    if (target.startsWith('#')) {
+      const fragment = target.slice(1);
+      const decoded = safeDecode(fragment);
+      if (decoded === null || !ANCHOR_SLUG_RE.test(decoded)) {
+        findings.push(finding('UNSAFE_RELATIVE_LINK', `Malformed anchor "#${fragment}"`, { line, target }));
+      } else if (!anchorSet.has(decoded)) {
+        findings.push(finding('BROKEN_ANCHOR', `Anchor "#${decoded}" does not match any heading`, { line, target }));
+      }
+      continue;
+    }
+    if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(target)) {
+      const scheme = target.slice(0, target.indexOf(':') + 1).toLowerCase();
+      if (!allowedSchemes.has(scheme)) {
+        findings.push(finding('UNSAFE_LINK_SCHEME', `Link scheme "${scheme}" is not allowed`, { line, target }));
+      }
+      continue;
+    }
+    if (/^\/\//.test(target)) {
+      findings.push(finding('UNSAFE_LINK_SCHEME', 'Protocol-relative links are not allowed', { line, target }));
+      continue;
+    }
+    const [rawPath, fragment] = target.split('#');
+    if (rawPath === '' && fragment !== undefined) continue;
+    const decoded = safeDecode(rawPath);
+    if (decoded === null || decoded.includes('\0') || /\\/.test(decoded) || /[\u0000-\u001f]/.test(decoded)) {
+      findings.push(finding('UNSAFE_RELATIVE_LINK', `Unsafe relative link "${target}"`, { line, target }));
+      continue;
+    }
+    const segments = decoded.split('/');
+    if (segments.some((s) => s === '..')) {
+      findings.push(finding('RELATIVE_LINK_OUTSIDE_ROOT', `Relative link escapes content root: "${target}"`, { line, target }));
+      continue;
+    }
+    if (fragment !== undefined && fragment !== '') {
+      const anchor = safeDecode(fragment);
+      if (anchor === null || !anchorSet.has(anchor)) {
+        findings.push(finding('BROKEN_ANCHOR', `Anchor "#${fragment}" does not match any heading`, { line, target }));
+      }
+    }
+    // Existence is checked only for relative targets without query strings.
+    if (!rawPath.includes('?') && decoded !== '' && !existsSync(baseDir, decoded)) {
+      findings.push(finding('RELATIVE_LINK_NOT_FOUND', `Relative link target not found: "${decoded}"`, { line, target }));
+    }
+  }
+  findings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
+  return findings;
+}
