@@ -134,3 +134,34 @@ export function validateHeadingHierarchy(headings, { bodyStartLine = 1 } = {}) {
   }
   return { valid: findings.length === 0, findings };
 }
+
+/** Check whether a subsection between headings contains meaningful content. */
+export function validateEmptySections(text, headings, { bodyStartLine = 1, codeLineFlags = [] } = {}) {
+  const findings = [];
+  const lines = text.split('\n');
+  const headingLines = headings.map((h) => h.line - bodyStartLine).filter((n) => n >= 0 && n < lines.length);
+  // Only level >= 2 headings define subsections; a document may have a single H1 with body text.
+  const sectionStarts = headingLines.filter((idx) => headings.find((h) => h.line - bodyStartLine === idx)?.level >= 2);
+
+  const meaningful = (line, idx) => {
+    if (codeLineFlags[idx]) return true;
+    const trimmed = line.trim();
+    return trimmed !== '' && !/^([-*_]\s*){3,}$/.test(trimmed);
+  };
+
+  for (let s = 0; s < sectionStarts.length; s += 1) {
+    const start = sectionStarts[s];
+    const end = s + 1 < sectionStarts.length ? sectionStarts[s + 1] : lines.length;
+    const bodyHasContent = lines.slice(start + 1, end).some((line, offset) => meaningful(line, start + 1 + offset));
+    if (!bodyHasContent) {
+      const heading = headings.find((h) => h.line - bodyStartLine === start);
+      findings.push(finding('EMPTY_SECTION', `Section "${heading?.text || ''}" has no body content`, {
+        line: heading?.line ?? bodyStartLine + start,
+        heading: heading?.text || '',
+      }));
+    }
+  }
+  return findings;
+}
+
+/** Validate link destinations: schemes, unsafe encoding, path traversal, anchors, and targets. */
