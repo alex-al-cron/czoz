@@ -7,3 +7,30 @@ import { getErrorMeta } from './codes.js';
  * Base domain error carrying a stable code, metadata, and structured context.
  * Subclasses narrow the category of failures they represent.
  */
+export class ContentError extends Error {
+  constructor(code, message, details = {}) {
+    const meta = getErrorMeta(code);
+    super(message || meta.description);
+    this.name = 'ContentError';
+    this.code = meta.code;
+    this.category = meta.category;
+    this.severity = meta.severity;
+    this.exitCode = meta.exitCode;
+    this.details = details;
+  }
+
+  /** Serialize to a structured object suitable for JSON reports and CLI output. */
+  toJSON() {
+    return {
+      name: this.name,
+      code: this.code,
+      category: this.category,
+      severity: this.severity,
+      exitCode: this.exitCode,
+      message: this.message,
+      details: this.details,
+    };
+  }
+}
+
+/** Thrown for invalid function arguments or malformed Markdown structure. */
