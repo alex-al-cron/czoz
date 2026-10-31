@@ -34,3 +34,25 @@ export class ContentError extends Error {
 }
 
 /** Thrown for invalid function arguments or malformed Markdown structure. */
+export class ValidationError extends ContentError {
+  constructor(code, message, details = {}) {
+    super(code, message, details);
+    this.name = 'ValidationError';
+  }
+}
+
+/** Thrown when configuration files or options are invalid. */
+export class ConfigError extends ContentError {
+  constructor(code, message, details = {}) {
+    super(code, message, details);
+    this.name = 'ConfigError';
+  }
+}
+
+/** Thrown when a manifest cannot be read, parsed, or validated. */
+export class ManifestError extends ContentError {
+  constructor(code, message, details = {}) {
+    super(code, message, details);
+    this.name = 'ManifestError';
+  }
+}
