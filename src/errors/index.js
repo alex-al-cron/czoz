@@ -56,3 +56,20 @@ export class ManifestError extends ContentError {
     this.name = 'ManifestError';
   }
 }
+
+/** Thrown when a required file cannot be read from disk. */
+export class ContentIOError extends ContentError {
+  constructor(code, message, details = {}) {
+    super(code, message, details);
+    this.name = 'ContentIOError';
+  }
+}
+
+/** Thrown when a path attempts to escape its allowed root directory. */
+export class PathSecurityError extends ContentError {
+  constructor(code, message, details = {}) {
+    super(code, message, details);
+    this.name = 'PathSecurityError';
+  }
+}
+
