@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { MANIFEST_VERSION, detectEncoding } from './audit.js';
 import { resolveConfigInput, validateConfigObject } from './config.js';
-import { ContentError } from './errors.js';
+import { ManifestError, PathSecurityError } from './errors/index.js';
 
 const REQUIRED_ENTRY_FIELDS = ['id', 'path', 'title', 'encoding', 'sha256'];
 const SHA256_RE = /^[a-f0-9]{64}$/i;
