@@ -73,3 +73,25 @@ export class PathSecurityError extends ContentError {
   }
 }
 
+const CODE_TO_CLASS = Object.freeze({
+  CONFIG: ConfigError,
+  MANIFEST: ManifestError,
+  IO: ContentIOError,
+  PATH_SECURITY: PathSecurityError,
+  VALIDATION: ValidationError,
+});
+
+/** Wrap any thrown value in the matching ContentError subclass. */
+export function toContentError(error, fallbackCode = 'INTERNAL_ERROR') {
+  if (error instanceof ContentError) return error;
+  const message = error instanceof Error ? error.message : String(error);
+  const details = error instanceof Error && error.cause ? { cause: String(error.cause) } : {};
+  return new ValidationError(fallbackCode, message, details);
+}
+
+/** Construct the appropriate subclass for a known error code. */
+export function createContentError(code, message, details = {}) {
+  const meta = getErrorMeta(code);
+  const Ctor = CODE_TO_CLASS[meta.category] || ContentError;
+  return new Ctor(meta.code, message || meta.description, details);
+}
