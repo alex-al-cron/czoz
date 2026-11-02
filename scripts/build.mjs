@@ -21,3 +21,29 @@ function parseArgs(argv) {
     throw new Error(`Unknown build option: ${flag}`);
   }
 }
+
+async function main() {
+  parseArgs(args);
+  const { manifest, articles } = await loadContent(path.join(root, 'content'));
+  const result = buildArtifacts(articles, {
+    outDir,
+    dryRun,
+    strict,
+    rules: { links: { unsafeLinkPolicy: 'neutralize' } },
+  });
+
+  if (human) {
+    console.log(`${dryRun ? 'Dry run' : 'Built'} ${result.files.length} file(s) from ${manifest.articles.length} article(s) -> ${result.outDir}`);
+    for (const file of result.files) console.log(`  ${dryRun ? '[preview]' : '[written] '} ${file}`);
+    console.log(`Errors: ${result.summary.totalErrors}, Warnings: ${result.summary.totalWarnings}`);
+  } else {
+    console.log(JSON.stringify({
+      dryRun: result.dryRun,
+      outDir: result.outDir,
+      articleCount: result.summary.articleCount,
+      files: result.files,
+      totalErrors: result.summary.totalErrors,
+      totalWarnings: result.summary.totalWarnings,
+    }, null, 2));
+  }
+}
