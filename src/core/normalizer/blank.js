@@ -26,3 +26,13 @@ export function detectCodeLines(lines) {
   }
   return flags;
 }
+
+const HEADING_RE = /^\s{0,3}#{1,6}(?:\s|$)/;
+const TABLE_RE = /^\s*\|?.*\|\s*$/;
+const FENCE_LINE_RE = /^\s{0,3}(`{3,}|~{3,})/;
+const HR_RE = /^\s{0,3}([-*_]\s*){3,}$/;
+
+/**
+ * Normalize blank lines and trailing whitespace outside fenced code blocks:
+ * collapse excessive blank runs, pad block boundaries, and ensure a final newline.
+ */
