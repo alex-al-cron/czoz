@@ -47,3 +47,8 @@ async function main() {
     }, null, 2));
   }
 }
+
+main().catch((error) => {
+  console.error(error.message || error);
+  process.exitCode = error.exitCode || 1;
+});
