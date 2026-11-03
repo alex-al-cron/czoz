@@ -24,3 +24,12 @@ const splitRow = (line) => {
   cells.push(current.trim());
   return cells;
 };
+
+const formatRow = (cells) => `| ${cells.map((c) => c.replace(/\|/g, '\\|')).join(' | ')} |`;
+const formatSeparator = (cells) => `| ${cells.map(() => '---').join(' | ')} |`;
+const isRow = (line) => /^\s*\|/.test(line) || /\|\s*$/.test(line.trim());
+
+/**
+ * Normalize pipe tables: ensure leading/trailing pipes, pad rows to the header
+ * column count, and repair separators whose cell count differs from the header.
+ */
