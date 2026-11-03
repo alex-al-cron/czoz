@@ -17,3 +17,26 @@ export function extractExcerpt(text, maxLength = 160) {
   if (plain.length <= maxLength) return plain;
   return `${plain.slice(0, Math.max(0, maxLength - 1)).trimEnd()}…`;
 }
+
+/** Build a compact summary for an article from its audit report and normalized text. */
+export function summarizeArticle(entry, text, audit, options = {}) {
+  const maxLength = options.excerptLength ?? 160;
+  const title = (audit && audit.title) || entry.title || entry.id || 'untitled';
+  const excerpt = extractExcerpt(text, maxLength);
+  const findings = Array.isArray(audit?.findings) ? audit.findings : [];
+  const errors = findings.filter((f) => f.severity === 'error');
+  const warnings = findings.filter((f) => f.severity === 'warning');
+  return {
+    id: entry.id,
+    title,
+    path: entry.path,
+    anchor: slugifyHeading(title),
+    excerpt,
+    words: text.trim() ? text.trim().split(/\s+/).length : 0,
+    lines: text === '' ? 0 : text.split('\n').length,
+    sha256: audit?.sha256 || computeSha256(text),
+    errorCount: errors.length,
+    warningCount: warnings.length,
+    codes: [...new Set(findings.map((f) => f.code))].sort(),
+  };
+}
