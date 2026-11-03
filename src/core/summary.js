@@ -40,3 +40,20 @@ export function summarizeArticle(entry, text, audit, options = {}) {
     codes: [...new Set(findings.map((f) => f.code))].sort(),
   };
 }
+
+/** Aggregate article summaries into a repository-level summary. */
+export function summarizeContent(articles, options = {}) {
+  const summaries = articles.map((item) => {
+    if (item && typeof item.errorCount === 'number' && typeof item.outputPath === 'string') {
+      return item;
+    }
+    return summarizeArticle(item.entry || {}, item.text || '', item.audit, options);
+  });
+  return {
+    generatedAt: options.generatedAt || new Date().toISOString(),
+    articleCount: summaries.length,
+    totalErrors: summaries.reduce((sum, s) => sum + s.errorCount, 0),
+    totalWarnings: summaries.reduce((sum, s) => sum + s.warningCount, 0),
+    articles: summaries,
+  };
+}
