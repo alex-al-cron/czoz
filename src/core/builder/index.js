@@ -35,3 +35,33 @@ export function buildToc(text, { maxDepth = 3 } = {}) {
   return toc;
 }
 
+function slugifyTitle(title, existing) {
+  const base = String(title)
+    .toLowerCase()
+    .replace(/<[^>]+>/g, '')
+    .replace(/[`*_~]/g, '')
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .trim()
+    .replace(/\s+/g, '-') || 'section';
+  const count = existing.filter((item) => item.anchor === base || item.anchor.startsWith(`${base}-`)).length;
+  return count === 0 ? base : `${base}-${count}`;
+}
+
+/** Generate a Markdown index linking every article's normalized output. */
+export function renderIndex(summaries, { title = '内容索引' } = {}) {
+  const lines = [`# ${title}`, '', `共 ${summaries.length} 篇文章。`, ''];
+  for (const item of summaries) {
+    lines.push(`## [${item.title}](${item.outputPath})`, '');
+    if (item.excerpt) lines.push(item.excerpt, '');
+    if (item.toc && item.toc.length > 0) {
+      for (const entry of item.toc) {
+        lines.push(`${'  '.repeat(entry.level - 1)}- [${entry.title}](${item.outputPath}#${entry.anchor})`);
+      }
+      lines.push('');
+    }
+    lines.push(`- 行数：${item.lines}｜错误：${item.errorCount}｜警告：${item.warningCount}`, '');
+  }
+  return `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;
+}
+
+/** Generate a Markdown directory with per-article sections and tables of contents. */
