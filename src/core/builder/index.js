@@ -65,3 +65,42 @@ export function renderIndex(summaries, { title = '内容索引' } = {}) {
 }
 
 /** Generate a Markdown directory with per-article sections and tables of contents. */
+export function renderDirectory(summaries, { title = '内容目录' } = {}) {
+  const lines = [`# ${title}`, '', '| 标题 | 路径 | 行数 | 错误 | 警告 |', '| --- | --- | --- | --- | --- |'];
+  for (const item of summaries) {
+    lines.push(`| [${item.title}](${item.outputPath}) | \`${item.outputPath}\` | ${item.lines} | ${item.errorCount} | ${item.warningCount} |`);
+  }
+  lines.push('');
+  for (const item of summaries) {
+    lines.push(`## ${item.title}`, '');
+    lines.push(`来源：\`${item.path}\`，摘要：${item.excerpt || '（无）'}`, '');
+    if (item.toc && item.toc.length > 0) {
+      lines.push('### 目录', '');
+      for (const entry of item.toc) {
+        lines.push(`${'  '.repeat(Math.max(0, entry.level - 1))}- [${entry.title}](${item.outputPath}#${entry.anchor})`);
+      }
+      lines.push('');
+    }
+  }
+  return `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;
+}
+
+/** Generate a Markdown summary report including validation findings. */
+export function renderSummaryReport(summary, { title = '构建摘要' } = {}) {
+  const lines = [
+    `# ${title}`,
+    '',
+    `- 生成时间：${summary.generatedAt}`,
+    `- 文章数量：${summary.articleCount}`,
+    `- 错误总数：${summary.totalErrors}`,
+    `- 警告总数：${summary.totalWarnings}`,
+    '',
+    '| ID | 标题 | 输出路径 | 行数 | 错误 | 警告 |',
+    '| --- | --- | --- | --- | --- | --- |',
+  ];
+  for (const item of summary.articles) {
+    lines.push(`| ${item.id} | ${item.title} | \`${item.outputPath}\` | ${item.lines} | ${item.errorCount} | ${item.warningCount} |`);
+  }
+  lines.push('');
+  return lines.join('\n');
+}
