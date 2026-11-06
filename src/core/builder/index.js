@@ -104,3 +104,14 @@ export function renderSummaryReport(summary, { title = '构建摘要' } = {}) {
   lines.push('');
   return lines.join('\n');
 }
+
+/**
+ * Build normalized Markdown artifacts, directory, index, and summary from loaded articles.
+ *
+ * options:
+ *   - outDir: output directory (default: <projectRoot>/dist)
+ *   - dryRun: compute outputs without writing files
+ *   - rules / normalizerOptions: passed to normalizeMarkdown
+ *   - generatedAt: fixed ISO timestamp for deterministic builds
+ *   - validation: options passed to validateMarkdown for output sanity checks
+ */
