@@ -115,3 +115,71 @@ export function renderSummaryReport(summary, { title = '构建摘要' } = {}) {
  *   - generatedAt: fixed ISO timestamp for deterministic builds
  *   - validation: options passed to validateMarkdown for output sanity checks
  */
+export function buildArtifacts(articles, options = {}) {
+  if (!Array.isArray(articles)) {
+    throw new ContentError('INVALID_INPUT', 'buildArtifacts expects an array of articles');
+  }
+  const root = options.rootDir || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const outDir = options.outDir ? path.resolve(options.outDir) : path.join(root, 'dist');
+  const dryRun = Boolean(options.dryRun);
+  const files = new Map();
+  const summaries = [];
+
+  for (const { entry, text, audit } of articles) {
+    if (!entry || typeof entry.path !== 'string') {
+      throw new ContentError('INVALID_ENTRY', 'Each article must include an entry with a path');
+    }
+    if (typeof text !== 'string') {
+      throw new ContentError('INVALID_INPUT', `Article "${entry.id}" must include text`);
+    }
+    const normalized = normalizeMarkdown(text, {
+      ...(options.normalizerOptions || {}),
+      rules: options.rules || (options.normalizerOptions && options.normalizerOptions.rules),
+    });
+    const outputPath = path.posix.join('articles', entry.path.replace(/\\/g, '/').replace(/^\/+/, ''));
+    const validation = validateMarkdown(normalized.text, options.validation || {});
+    const summary = summarizeArticle(entry, normalized.text, audit, options);
+    const toc = buildToc(normalized.text);
+    summaries.push({ ...summary, outputPath, toc });
+    files.set(outputPath, normalized.text);
+
+    if (validation.errors.length > 0 && options.strict) {
+      throw new ContentError('VALIDATION', `Built article "${entry.id}" has ${validation.errors.length} validation error(s)`, {
+        id: entry.id,
+        findings: validation.errors,
+      });
+    }
+  }
+
+  const summary = summarizeContent(summaries, { generatedAt: options.generatedAt, articleCount: summaries.length });
+  summary.articles = summaries;
+  files.set('directory.md', renderDirectory(summaries));
+  files.set('index.md', renderIndex(summaries));
+  files.set('summary.md', renderSummaryReport(summary));
+  files.set('summary.json', `${JSON.stringify(summary, null, 2)}\n`);
+
+  const written = [];
+  if (!dryRun) {
+    fs.mkdirSync(outDir, { recursive: true });
+    for (const [relative, content] of files) {
+      const target = path.resolve(outDir, relative);
+      if (target !== outDir && !target.startsWith(outDir + path.sep)) {
+        throw new ContentError('UNSAFE_PATH', `Build output escapes outDir: ${relative}`, { relative });
+      }
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, content, 'utf8');
+      written.push(target);
+    }
+  }
+
+  return {
+    outDir,
+    dryRun,
+    files: [...files.keys()].sort(),
+    written,
+    summary,
+    directory: files.get('directory.md'),
+    index: files.get('index.md'),
+    report: files.get('summary.md'),
+  };
+}
