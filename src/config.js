@@ -18,7 +18,7 @@ export { validateConfigObject };
 
 /** Read a JSON configuration file, wrapping I/O and parse failures in ConfigError. */
 export function readConfigFile(filePath) {
-  const resolved = path.isAbsolute(filePath) ? filePath : path.resolve(PROJECT_ROOT, filePath);
+  const resolved = path.isAbsolute(filePath) ? path.resolve(filePath) : path.resolve(PROJECT_ROOT, filePath);
   let raw;
   try {
     raw = readFileSync(resolved, 'utf8');
