@@ -12,9 +12,9 @@ const DEFAULTS_PATH = new URL('../config/defaults.json', import.meta.url);
 export const DEFAULT_CONFIG = Object.freeze(JSON.parse(readFileSync(DEFAULTS_PATH, 'utf8')));
 export const MANIFEST_VERSION = DEFAULT_CONFIG.manifestVersion;
 
-const CONFIG_SECTIONS = new Set(['pathRules', 'loading']);
-const SUPPORTED_ENCODINGS = new Set(['utf-8', 'utf8']);
-const SUPPORTED_LINE_ENDINGS = new Set(['LF', 'CRLF', 'none']);
+const CONFIG_SECTIONS = new Set(['pathRules', 'loading', 'limits', 'write']);
+
+export { validateConfigObject };
 
 /** Read a JSON configuration file, wrapping I/O and parse failures in ConfigError. */
 export function readConfigFile(filePath) {
