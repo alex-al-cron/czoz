@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validateConfigObject } from './core/configSchema/index.js';
+import { isPathWithinRoot } from './core/pathSafety/index.js';
 import { ConfigError } from './errors/index.js';
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
