@@ -8,7 +8,8 @@
   "pathRules": {
     "allowBackslashes": false,
     "allowDotSegments": false,
-    "requireExtension": ".md"
+    "requireExtension": ".md",
+    "maxDepth": 16
   },
   "loading": {
     "verifyChecksum": true,
