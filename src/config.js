@@ -60,11 +60,17 @@ export function resolveContentPaths(config, cwd = PROJECT_ROOT) {
   const contentDir = path.isAbsolute(config.contentDir)
     ? path.resolve(config.contentDir)
     : path.resolve(root, config.contentDir);
-  return {
-    root,
-    contentDir,
-    manifestPath: path.join(contentDir, config.manifestFile),
-    articlesDir: path.isAbsolute(config.articlesDir)
+  const manifestFile = config.manifestFile;
+  if (typeof manifestFile !== 'string' || manifestFile.trim() === '' || path.isAbsolute(manifestFile)
+      || manifestFile.split(/[\\/]/).includes('..')) {
+    throw new ConfigError('UNSAFE_PATH', `manifestFile must be a safe relative filename: ${manifestFile}`);
+  }
+  const manifestPath = path.join(contentDir, manifestFile);
+  if (!isPathWithinRoot(contentDir, manifestPath)) {
+    throw new ConfigError('UNSAFE_PATH', `manifestPath escapes contentDir: ${manifestFile}`);
+  }
+  const articlesDir = config.articlesDir
+    ? (path.isAbsolute(config.articlesDir)
       ? path.resolve(config.articlesDir)
       : path.join(contentDir, config.articlesDir),
   };
