@@ -103,7 +103,7 @@ export function loadConfig(options = {}) {
   }
 
   const merged = mergeConfig(DEFAULT_CONFIG, fileConfig, manifestConfig, explicit);
-  const cwd = merged.cwd ? path.resolve(merged.cwd) : PROJECT_ROOT;
+  const cwd = explicit.cwd ? path.resolve(explicit.cwd) : PROJECT_ROOT;
   return {
     ...merged,
     paths: resolveContentPaths(merged, cwd),
