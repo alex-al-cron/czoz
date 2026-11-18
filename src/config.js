@@ -37,69 +37,6 @@ export function readConfigFile(filePath) {
   return parsed;
 }
 
-/** Validate a plain configuration object (used for files, manifest config, and overrides). */
-export function validateConfigObject(config, { allowRootKeys = true } = {}) {
-  const errors = [];
-  if (!config || typeof config !== 'object' || Array.isArray(config)) {
-    return [{ code: 'CONFIG_INVALID', message: 'Configuration must be an object' }];
-  }
-  const allowed = new Set([
-    'contentDir', 'manifestFile', 'articlesDir', 'encoding', 'lineEnding',
-    'manifestVersion', 'pathRules', 'loading',
-    ...(allowRootKeys ? ['configFile', 'cwd'] : []),
-  ]);
-  for (const key of Object.keys(config)) {
-    if (!allowed.has(key)) {
-      errors.push({ code: 'UNKNOWN_CONFIG_KEY', message: `Unknown configuration key "${key}"` });
-    }
-  }
-  if (config.contentDir !== undefined && (typeof config.contentDir !== 'string' || config.contentDir.trim() === '')) {
-    errors.push({ code: 'CONFIG_INVALID', message: 'contentDir must be a non-empty string' });
-  }
-  if (config.manifestFile !== undefined && (typeof config.manifestFile !== 'string' || config.manifestFile.trim() === '')) {
-    errors.push({ code: 'CONFIG_INVALID', message: 'manifestFile must be a non-empty string' });
-  }
-  if (config.manifestFile !== undefined && typeof config.manifestFile === 'string'
-      && (path.isAbsolute(config.manifestFile) || config.manifestFile.split(/[\\/]/).includes('..'))) {
-    errors.push({ code: 'UNSAFE_PATH', message: 'manifestFile must be a safe relative filename' });
-  }
-  if (config.articlesDir !== undefined && (typeof config.articlesDir !== 'string' || config.articlesDir.trim() === '')) {
-    errors.push({ code: 'CONFIG_INVALID', message: 'articlesDir must be a non-empty string' });
-  }
-  if (config.cwd !== undefined && (typeof config.cwd !== 'string' || config.cwd.trim() === '')) {
-    errors.push({ code: 'CONFIG_INVALID', message: 'cwd must be a non-empty string' });
-  }
-  if (config.encoding !== undefined && !SUPPORTED_ENCODINGS.has(String(config.encoding).toLowerCase())) {
-    errors.push({ code: 'UNSUPPORTED_ENCODING', message: `Unsupported encoding: ${config.encoding}` });
-  }
-  if (config.lineEnding !== undefined && !SUPPORTED_LINE_ENDINGS.has(config.lineEnding)) {
-    errors.push({ code: 'UNSUPPORTED_LINE_ENDING', message: `Unsupported lineEnding: ${config.lineEnding}` });
-  }
-  if (config.manifestVersion !== undefined && config.manifestVersion !== MANIFEST_VERSION) {
-    errors.push({ code: 'UNSUPPORTED_VERSION', message: `Expected manifestVersion ${MANIFEST_VERSION}, got ${config.manifestVersion}` });
-  }
-  for (const section of CONFIG_SECTIONS) {
-    if (config[section] === undefined) continue;
-    const value = config[section];
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      errors.push({ code: 'CONFIG_INVALID', message: `${section} must be an object` });
-      continue;
-    }
-    for (const [key, flag] of Object.entries(value)) {
-      if (section === 'pathRules' && key === 'requireExtension') {
-        if (typeof flag !== 'boolean' && typeof flag !== 'string') {
-          errors.push({ code: 'CONFIG_INVALID', message: 'pathRules.requireExtension must be a string or boolean' });
-        }
-        continue;
-      }
-      if (typeof flag !== 'boolean') {
-        errors.push({ code: 'CONFIG_INVALID', message: `${section}.${key} must be a boolean` });
-      }
-    }
-  }
-  return errors;
-}
-
 /** Merge configuration layers in ascending priority; nested known sections are merged shallowly. */
 export function mergeConfig(...layers) {
   const result = {};
