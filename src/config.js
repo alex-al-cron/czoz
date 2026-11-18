@@ -72,8 +72,12 @@ export function resolveContentPaths(config, cwd = PROJECT_ROOT) {
   const articlesDir = config.articlesDir
     ? (path.isAbsolute(config.articlesDir)
       ? path.resolve(config.articlesDir)
-      : path.join(contentDir, config.articlesDir),
-  };
+      : path.join(contentDir, config.articlesDir))
+    : path.join(contentDir, DEFAULT_CONFIG.articlesDir);
+  if (!isPathWithinRoot(contentDir, articlesDir, { allowEqual: true })) {
+    throw new ConfigError('UNSAFE_PATH', `articlesDir escapes contentDir: ${config.articlesDir}`);
+  }
+  return { root, contentDir, manifestPath, articlesDir };
 }
 
 /**
