@@ -43,7 +43,7 @@ export function mergeConfig(...layers) {
   for (const layer of layers) {
     if (!layer) continue;
     for (const [key, value] of Object.entries(layer)) {
-      if (key === 'configFile' || key === 'paths') continue;
+      if (key === 'configFile' || key === 'cwd' || key === 'paths') continue;
       if (CONFIG_SECTIONS.has(key) && value && typeof value === 'object' && !Array.isArray(value)) {
         result[key] = { ...(result[key] || {}), ...value };
       } else {
