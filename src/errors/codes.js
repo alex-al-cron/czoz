@@ -54,6 +54,11 @@ const DEFINITIONS = Object.freeze({
   INVALID_PATH: ['PATH_SECURITY', 'error', 'Relative path is malformed'],
   UNSAFE_PATH: ['PATH_SECURITY', 'error', 'Relative path escapes its allowed root'],
   INVALID_EXTENSION: ['PATH_SECURITY', 'error', 'Relative path has an unexpected extension'],
+  PATH_DEPTH_EXCEEDED: ['PATH_SECURITY', 'error', 'Relative path exceeds the configured depth limit'],
+
+  // File size, UTF-8, and atomic write errors
+  FILE_TOO_LARGE: ['IO', 'error', 'File exceeds the configured maximum byte size'],
+  ATOMIC_WRITE_FAILED: ['IO', 'error', 'Atomic file write failed after retries'],
 
   // Encoding and content findings
   INVALID_UTF8: ['VALIDATION', 'error', 'Content is not valid UTF-8'],
