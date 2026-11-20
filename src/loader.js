@@ -15,7 +15,7 @@ export function resolveArticlePath(contentDir, relativePath, options = {}) {
   return resolveSafePath(config.paths.contentDir, relativePath, rules);
 }
 
-/** Load an article, verify its checksum against the manifest, and audit it. */
+/** Load an article, verify size, UTF-8, and checksum against the manifest, then audit it. */
 export async function loadArticle(contentDir, entry, options = {}) {
   const config = resolveConfigInput(contentDir, options);
   if (!entry || typeof entry !== 'object' || typeof entry.path !== 'string') {
