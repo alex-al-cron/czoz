@@ -42,3 +42,55 @@ export function assertUtf8String(text, { field = 'content' } = {}) {
  * Read a file as bytes while enforcing an upper size limit.
  * The allocated buffer never exceeds `maxBytes + 1` even if the file grows mid-read.
  */
+export async function readFileWithLimit(filePath, options = {}) {
+  const {
+    maxBytes = 10 * 1024 * 1024,
+    ioCode = 'FILE_NOT_FOUND',
+    requireValidUtf8 = true,
+  } = options;
+  if (!Number.isInteger(maxBytes) || maxBytes < 1) {
+    fail('CONFIG_OUT_OF_RANGE', `maxBytes must be a positive integer, got ${maxBytes}`);
+  }
+  let handle;
+  try {
+    handle = await open(filePath, 'r');
+  } catch (error) {
+    fail(ioCode, `Cannot read file at ${filePath}`, { filePath, cause: error.message });
+  }
+  try {
+    const { size } = await handle.stat();
+    if (size > maxBytes) {
+      fail('FILE_TOO_LARGE', `File at ${filePath} is ${size} bytes, exceeding the ${maxBytes}-byte limit`, {
+        filePath,
+        bytes: size,
+        maxBytes,
+      });
+    }
+    const capacity = Math.min(size, maxBytes) + 1;
+    const buffer = Buffer.allocUnsafe(capacity);
+    let total = 0;
+    while (total < capacity) {
+      const { bytesRead } = await handle.read(buffer, total, capacity - total, total);
+      if (bytesRead === 0) break;
+      total += bytesRead;
+      if (total > maxBytes) {
+        fail('FILE_TOO_LARGE', `File at ${filePath} exceeds the ${maxBytes}-byte limit`, {
+          filePath,
+          bytes: total,
+          maxBytes,
+        });
+      }
+    }
+    const result = buffer.subarray(0, total);
+    if (requireValidUtf8) assertUtf8Buffer(result, { filePath });
+    return result;
+  } finally {
+    await handle.close();
+  }
+}
+
+/** Read a UTF-8 text file with size and encoding checks. */
+export async function readTextFileWithLimit(filePath, options = {}) {
+  const buffer = await readFileWithLimit(filePath, options);
+  return buffer.toString('utf8');
+}
