@@ -28,3 +28,17 @@ export function assertUtf8Buffer(buffer, { filePath = '<buffer>' } = {}) {
 }
 
 /** Assert that a string can be encoded as well-formed UTF-8 (no lone surrogates). */
+export function assertUtf8String(text, { field = 'content' } = {}) {
+  if (typeof text !== 'string') {
+    fail('INVALID_INPUT', `${field} must be a string`);
+  }
+  if (LONE_SURROGATE_RE.test(text)) {
+    fail('INVALID_UTF8', `${field} contains unpaired UTF-16 surrogates`, { field });
+  }
+  return text;
+}
+
+/**
+ * Read a file as bytes while enforcing an upper size limit.
+ * The allocated buffer never exceeds `maxBytes + 1` even if the file grows mid-read.
+ */
