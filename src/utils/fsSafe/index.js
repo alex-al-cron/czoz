@@ -94,3 +94,65 @@ export async function readTextFileWithLimit(filePath, options = {}) {
   const buffer = await readFileWithLimit(filePath, options);
   return buffer.toString('utf8');
 }
+
+/**
+ * Atomically write text or bytes by creating a unique temp file in the target
+ * directory, flushing it to disk, and renaming it over the destination.
+ * The destination is never truncated if writing fails.
+ */
+export async function writeFileAtomic(filePath, data, options = {}) {
+  const {
+    retries = 2,
+    tmpPrefix = '.czoz-tmp-',
+    fsync = true,
+  } = options;
+  if (typeof filePath !== 'string' || filePath.trim() === '' || filePath.includes('\0')) {
+    fail('UNSAFE_PATH', 'Atomic write requires a safe destination path', { filePath });
+  }
+  if (!Number.isInteger(retries) || retries < 0 || retries > 10) {
+    fail('CONFIG_OUT_OF_RANGE', `write.retries must be an integer between 0 and 10, got ${retries}`);
+  }
+  let buffer;
+  if (typeof data === 'string') {
+    assertUtf8String(data, { field: `content for ${filePath}` });
+    buffer = Buffer.from(data, 'utf8');
+  } else if (Buffer.isBuffer(data)) {
+    buffer = data;
+  } else if (data instanceof Uint8Array) {
+    buffer = Buffer.from(data);
+  } else {
+    fail('INVALID_INPUT', 'Atomic write requires a string, Buffer, or Uint8Array');
+  }
+
+  const target = path.resolve(filePath);
+  const dir = path.dirname(target);
+  await mkdir(dir, { recursive: true });
+  let lastError;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    const tempPath = path.join(dir, `${tmpPrefix}${process.pid}-${randomUUID().slice(0, 8)}.tmp`);
+    let created = false;
+    try {
+      const handle = await open(tempPath, 'wx');
+      created = true;
+      try {
+        await handle.writeFile(buffer);
+        if (fsync) await handle.sync();
+      } finally {
+        await handle.close();
+      }
+      await rename(tempPath, target);
+      return { filePath: target, bytes: buffer.length, tempPath };
+    } catch (error) {
+      lastError = error;
+      if (created) {
+        await unlink(tempPath).catch(() => {});
+      }
+      const transient = TRANSIENT_RENAME_ERRORS.has(error.code);
+      if (!transient || attempt === retries) break;
+    }
+  }
+  fail('ATOMIC_WRITE_FAILED', `Atomic write failed for ${target}: ${lastError?.message || lastError}`, {
+    filePath: target,
+    cause: lastError?.message || String(lastError),
+  });
+}
