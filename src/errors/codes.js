@@ -41,6 +41,8 @@ const DEFINITIONS = Object.freeze({
   INVALID_ENTRY: ['MANIFEST', 'error', 'Manifest entry is invalid'],
   MISSING_FIELD: ['MANIFEST', 'error', 'Required manifest entry field is missing'],
   DUPLICATE_ID: ['MANIFEST', 'error', 'Duplicate article id in manifest'],
+  DUPLICATE_PATH: ['MANIFEST', 'error', 'Duplicate article path in manifest'],
+  MANIFEST_TOO_LARGE: ['MANIFEST', 'error', 'Manifest declares more articles than allowed'],
   INVALID_CHECKSUM: ['MANIFEST', 'error', 'Checksum is not a 64-character hex digest'],
 
   // Filesystem and integrity errors
