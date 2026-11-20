@@ -1,7 +1,9 @@
 import { auditArticle, computeSha256, detectEncoding, normalizeArticle } from './audit.js';
 import { resolveConfigInput } from './config.js';
-import { ContentError } from './errors.js';
-import { loadManifest, normalizeRelativePath } from './manifest.js';
+import { ContentError } from './errors/index.js';
+import { resolveSafePath } from './core/pathSafety/index.js';
+import { loadManifest } from './manifest.js';
+import { assertUtf8Buffer, readFileWithLimit } from './utils/fsSafe/index.js';
 
 /** Resolve a manifest entry path safely inside the content root. */
 export function resolveArticlePath(contentDir, relativePath, options = {}) {
