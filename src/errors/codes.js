@@ -30,6 +30,7 @@ const DEFINITIONS = Object.freeze({
   UNSUPPORTED_ENCODING: ['CONFIG', 'error', 'Unsupported encoding setting'],
   UNSUPPORTED_LINE_ENDING: ['CONFIG', 'error', 'Unsupported line ending setting'],
   UNSUPPORTED_VERSION: ['MANIFEST', 'error', 'Unsupported manifest version'],
+  CONFIG_OUT_OF_RANGE: ['CONFIG', 'error', 'Configuration value is outside its allowed range'],
 
   // Manifest errors
   MANIFEST_NOT_FOUND: ['IO', 'error', 'Manifest file cannot be read'],
