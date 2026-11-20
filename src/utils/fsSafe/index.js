@@ -156,3 +156,9 @@ export async function writeFileAtomic(filePath, data, options = {}) {
     cause: lastError?.message || String(lastError),
   });
 }
+
+/** Serialize JSON as UTF-8 and write it atomically. */
+export async function writeJsonAtomic(filePath, value, options = {}) {
+  const text = `${JSON.stringify(value, null, 2)}\n`;
+  return writeFileAtomic(filePath, text, options);
+}
