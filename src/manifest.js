@@ -31,7 +31,13 @@ export function validateManifestSchema(manifest, config = {}) {
     errors.push({ code: 'MISSING_ARTICLES', message: 'Manifest.articles must be an array' });
     return { valid: false, errors };
   }
-  const rules = config.pathRules || {};
+  const maxArticles = limits.maxArticles;
+  if (Number.isInteger(maxArticles) && manifest.articles.length > maxArticles) {
+    errors.push({
+      code: 'MANIFEST_TOO_LARGE',
+      message: `Manifest declares ${manifest.articles.length} articles, exceeding the ${maxArticles}-article limit`,
+    });
+  }
   const ids = new Set();
   manifest.articles.forEach((entry, index) => {
     const prefix = `articles[${index}]`;
