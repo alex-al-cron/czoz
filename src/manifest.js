@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { MANIFEST_VERSION, detectEncoding } from './audit.js';
 import { resolveConfigInput, validateConfigObject } from './config.js';
 import { ManifestError, PathSecurityError } from './errors/index.js';
