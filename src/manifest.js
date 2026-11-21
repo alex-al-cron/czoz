@@ -13,6 +13,8 @@ const OPTIONAL_NUMERIC_FIELDS = ['bytes', 'lines'];
 /** Validate manifest schema and entry integrity without touching the filesystem. */
 export function validateManifestSchema(manifest, config = {}) {
   const errors = [];
+  const rules = config.pathRules || {};
+  const limits = config.limits || {};
   const expectedVersion = config.manifestVersion ?? MANIFEST_VERSION;
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
     return { valid: false, errors: [{ code: 'INVALID_MANIFEST', message: 'Manifest must be an object' }] };
