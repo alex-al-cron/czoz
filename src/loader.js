@@ -29,6 +29,9 @@ export async function loadArticle(contentDir, entry, options = {}) {
     requireValidUtf8: false,
   });
   const detected = detectEncoding(raw);
+  if (!detected.utf8Valid) {
+    assertUtf8Buffer(raw, { filePath });
+  }
   const text = raw.toString('utf8');
   const normalized = config.loading?.normalizeLineEndings === false ? text : normalizeArticle(text, { fixHeading: false });
   const actual = computeSha256(normalized);
