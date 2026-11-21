@@ -22,16 +22,12 @@ export async function loadArticle(contentDir, entry, options = {}) {
     throw new ContentError('INVALID_ENTRY', 'Article entry must be an object with a path');
   }
   const filePath = resolveArticlePath(config, entry.path);
-  let raw;
-  try {
-    raw = await readFile(filePath);
-  } catch (error) {
-    throw new ContentError('ARTICLE_NOT_FOUND', `Cannot read article at ${filePath}`, {
-      id: entry.id,
-      filePath,
-      cause: error.message,
-    });
-  }
+  const maxBytes = config.limits?.maxFileBytes ?? 10485760;
+  const raw = await readFileWithLimit(filePath, {
+    maxBytes,
+    ioCode: 'ARTICLE_NOT_FOUND',
+    requireValidUtf8: false,
+  });
   const detected = detectEncoding(raw);
   const text = raw.toString('utf8');
   const normalized = config.loading?.normalizeLineEndings === false ? text : normalizeArticle(text, { fixHeading: false });
