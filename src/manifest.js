@@ -1,6 +1,10 @@
 import { MANIFEST_VERSION, detectEncoding } from './audit.js';
 import { resolveConfigInput, validateConfigObject } from './config.js';
-import { ManifestError, PathSecurityError } from './errors/index.js';
+import { ContentError } from './errors/index.js';
+import { normalizeRelativePath } from './core/pathSafety/index.js';
+import { readTextFileWithLimit } from './utils/fsSafe/index.js';
+
+export { normalizeRelativePath };
 
 const REQUIRED_ENTRY_FIELDS = ['id', 'path', 'title', 'encoding', 'sha256'];
 const SHA256_RE = /^[a-f0-9]{64}$/i;
