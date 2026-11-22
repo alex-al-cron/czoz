@@ -39,6 +39,8 @@ export function validateManifestSchema(manifest, config = {}) {
     });
   }
   const ids = new Set();
+  const paths = new Set();
+  const maxBytes = limits.maxFileBytes;
   manifest.articles.forEach((entry, index) => {
     const prefix = `articles[${index}]`;
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
