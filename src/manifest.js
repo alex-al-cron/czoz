@@ -52,9 +52,16 @@ export function validateManifestSchema(manifest, config = {}) {
         errors.push({ code: 'MISSING_FIELD', message: `${prefix}.${field} is required` });
       }
     }
-    if (typeof entry.id === 'string') {
-      if (ids.has(entry.id)) errors.push({ code: 'DUPLICATE_ID', message: `${prefix}.id "${entry.id}" is duplicated` });
-      ids.add(entry.id);
+    for (const field of OPTIONAL_NUMERIC_FIELDS) {
+      if (entry[field] === undefined) continue;
+      if (!Number.isSafeInteger(entry[field]) || entry[field] < 0) {
+        errors.push({ code: 'INVALID_ENTRY', message: `${prefix}.${field} must be a non-negative integer` });
+      } else if (field === 'bytes' && Number.isInteger(maxBytes) && entry[field] > maxBytes) {
+        errors.push({
+          code: 'FILE_TOO_LARGE',
+          message: `${prefix}.bytes (${entry[field]}) exceeds limits.maxFileBytes (${maxBytes})`,
+        });
+      }
     }
     if (typeof entry.sha256 === 'string' && entry.sha256.length > 0 && !SHA256_RE.test(entry.sha256)) {
       errors.push({ code: 'INVALID_CHECKSUM', message: `${prefix}.sha256 must be a 64-character hex digest` });
