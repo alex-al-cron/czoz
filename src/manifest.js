@@ -68,7 +68,12 @@ export function validateManifestSchema(manifest, config = {}) {
     }
     if (typeof entry.path === 'string') {
       try {
-        normalizeRelativePath(entry.path, rules);
+        const clean = normalizeRelativePath(entry.path, {
+          ...rules,
+          maxDepth: rules.maxDepth ?? limits.maxPathDepth,
+        });
+        if (paths.has(clean)) errors.push({ code: 'DUPLICATE_PATH', message: `${prefix}.path "${clean}" is duplicated` });
+        paths.add(clean);
       } catch (error) {
         const code = error.code === 'INVALID_EXTENSION' || error.code === 'INVALID_PATH' ? error.code : 'UNSAFE_PATH';
         errors.push({ code, message: `${prefix}.path: ${error.message}` });
