@@ -75,7 +75,9 @@ export function validateManifestSchema(manifest, config = {}) {
         if (paths.has(clean)) errors.push({ code: 'DUPLICATE_PATH', message: `${prefix}.path "${clean}" is duplicated` });
         paths.add(clean);
       } catch (error) {
-        const code = error.code === 'INVALID_EXTENSION' || error.code === 'INVALID_PATH' ? error.code : 'UNSAFE_PATH';
+        const code = ['INVALID_EXTENSION', 'INVALID_PATH', 'PATH_DEPTH_EXCEEDED'].includes(error.code)
+          ? error.code
+          : 'UNSAFE_PATH';
         errors.push({ code, message: `${prefix}.path: ${error.message}` });
       }
     }
