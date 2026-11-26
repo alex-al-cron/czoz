@@ -119,7 +119,7 @@ export function parseManifest(raw, { config = {}, filePath = 'manifest.json' } =
   return parsed;
 }
 
-/** Read and parse manifest.json using the resolved config, checking schema. */
+/** Read and parse manifest.json using the resolved config, checking size, UTF-8, and schema. */
 export async function loadManifest(contentDir, options = {}) {
   const config = resolveConfigInput(contentDir, options);
   const manifestPath = config.paths.manifestPath;
