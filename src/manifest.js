@@ -100,6 +100,9 @@ export function parseManifest(raw, { config = {}, filePath = 'manifest.json' } =
   if (encoding.hasBom) {
     throw new ContentError('MANIFEST_INVALID_JSON', `Manifest at ${filePath} must not start with a UTF-8 BOM`, { filePath });
   }
+  if (!encoding.utf8Valid) {
+    throw new ContentError('INVALID_UTF8', `Manifest at ${filePath} is not valid UTF-8`, { filePath });
+  }
   let parsed;
   try {
     parsed = JSON.parse(raw);
