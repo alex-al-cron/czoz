@@ -123,14 +123,9 @@ export function parseManifest(raw, { config = {}, filePath = 'manifest.json' } =
 export async function loadManifest(contentDir, options = {}) {
   const config = resolveConfigInput(contentDir, options);
   const manifestPath = config.paths.manifestPath;
-  let raw;
-  try {
-    raw = await readFile(manifestPath, 'utf8');
-  } catch (error) {
-    throw new ContentError('MANIFEST_NOT_FOUND', `Cannot read manifest at ${manifestPath}`, {
-      filePath: manifestPath,
-      cause: error.message,
-    });
-  }
+  const raw = await readTextFileWithLimit(manifestPath, {
+    maxBytes: config.limits?.maxManifestBytes ?? config.limits?.maxFileBytes ?? 1048576,
+    ioCode: 'MANIFEST_NOT_FOUND',
+  });
   return parseManifest(raw, { config, filePath: manifestPath });
 }
