@@ -61,3 +61,80 @@ function checkRelativeDirectory(errors, field, value, { allowAbsolute = false } 
     errors.push({ code: 'UNSAFE_PATH', message: `${field} must not contain ".." segments` });
   }
 }
+
+/** Validate a plain configuration object, returning a list of structured errors. */
+export function validateConfigObject(config, { allowRootKeys = true } = {}) {
+  const errors = [];
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    return [{ code: 'CONFIG_INVALID', message: 'Configuration must be an object' }];
+  }
+  const allowed = new Set([
+    'contentDir', 'manifestFile', 'articlesDir', 'encoding', 'lineEnding',
+    'manifestVersion', 'pathRules', 'loading', 'limits', 'write',
+    ...(allowRootKeys ? ['configFile', 'cwd'] : []),
+  ]);
+  for (const key of Object.keys(config)) {
+    if (!allowed.has(key)) {
+      errors.push({ code: 'UNKNOWN_CONFIG_KEY', message: `Unknown configuration key "${key}"` });
+    }
+  }
+  if (config.contentDir !== undefined) {
+    checkRelativeDirectory(errors, 'contentDir', config.contentDir, { allowAbsolute: true });
+  }
+  if (config.manifestFile !== undefined) {
+    checkRelativeDirectory(errors, 'manifestFile', config.manifestFile);
+  }
+  if (config.articlesDir !== undefined) {
+    checkRelativeDirectory(errors, 'articlesDir', config.articlesDir, { allowAbsolute: true });
+  }
+  if (config.cwd !== undefined && (typeof config.cwd !== 'string' || config.cwd.trim() === '')) {
+    errors.push({ code: 'CONFIG_INVALID', message: 'cwd must be a non-empty string' });
+  }
+  if (config.encoding !== undefined && !SUPPORTED_ENCODINGS.has(String(config.encoding).toLowerCase())) {
+    errors.push({ code: 'UNSUPPORTED_ENCODING', message: `Unsupported encoding: ${config.encoding}` });
+  }
+  if (config.lineEnding !== undefined && !SUPPORTED_LINE_ENDINGS.has(config.lineEnding)) {
+    errors.push({ code: 'UNSUPPORTED_LINE_ENDING', message: `Unsupported lineEnding: ${config.lineEnding}` });
+  }
+  if (config.manifestVersion !== undefined && config.manifestVersion !== MANIFEST_VERSION) {
+    errors.push({ code: 'UNSUPPORTED_VERSION', message: `Expected manifestVersion ${MANIFEST_VERSION}, got ${config.manifestVersion}` });
+  }
+  for (const section of CONFIG_SECTIONS) {
+    if (config[section] === undefined) continue;
+    const value = config[section];
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      errors.push({ code: 'CONFIG_INVALID', message: `${section} must be an object` });
+      continue;
+    }
+    for (const [key, flag] of Object.entries(value)) {
+      const field = `${section}.${key}`;
+      if (!ALLOWED_SECTION_KEYS[section].has(key)) {
+        errors.push({ code: 'UNKNOWN_CONFIG_KEY', message: `Unknown configuration key "${field}"` });
+        continue;
+      }
+      if (NUMERIC_BOUNDS[field]) {
+        checkBoundedInteger(errors, field, flag);
+        continue;
+      }
+      if (section === 'pathRules' && key === 'requireExtension') {
+        if (typeof flag !== 'boolean' && (typeof flag !== 'string' || !/^\.[a-z0-9]+$/i.test(flag))) {
+          errors.push({ code: 'CONFIG_INVALID', message: 'pathRules.requireExtension must be a string or boolean' });
+        }
+        continue;
+      }
+      if (typeof flag !== 'boolean') {
+        errors.push({ code: 'CONFIG_INVALID', message: `${field} must be a boolean` });
+      }
+    }
+  }
+  // Cross-field consistency: manifest size limit should never exceed the general file size limit.
+  const maxFileBytes = config.limits?.maxFileBytes;
+  const maxManifestBytes = config.limits?.maxManifestBytes;
+  if (Number.isInteger(maxFileBytes) && Number.isInteger(maxManifestBytes) && maxManifestBytes > maxFileBytes) {
+    errors.push({
+      code: 'CONFIG_OUT_OF_RANGE',
+      message: 'limits.maxManifestBytes must not exceed limits.maxFileBytes',
+    });
+  }
+  return errors;
+}
