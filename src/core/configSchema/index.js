@@ -138,3 +138,17 @@ export function validateConfigObject(config, { allowRootKeys = true } = {}) {
   }
   return errors;
 }
+
+/** Validate pathRules against the config schema and return normalized rules. */
+export function normalizePathRules(rules = {}) {
+  const errors = validateConfigObject({ pathRules: rules }, { allowRootKeys: false });
+  if (errors.length > 0) {
+    throw new Error(errors.map((e) => e.message).join('; '));
+  }
+  return {
+    allowBackslashes: rules.allowBackslashes ?? false,
+    allowDotSegments: rules.allowDotSegments ?? false,
+    requireExtension: rules.requireExtension ?? '.md',
+    maxDepth: rules.maxDepth ?? 16,
+  };
+}
