@@ -22,3 +22,48 @@ function fail(code, message, details = {}) {
 }
 
 /** Normalize a manifest-declared relative path and reject unsafe segments. */
+export function normalizeRelativePath(relativePath, rules = {}) {
+  const {
+    allowBackslashes = false,
+    allowDotSegments = false,
+    requireExtension = DEFAULT_PATH_RULES.requireExtension,
+    maxDepth = DEFAULT_PATH_RULES.maxDepth,
+  } = rules || {};
+  if (typeof relativePath !== 'string' || relativePath.trim() === '') {
+    fail('INVALID_PATH', 'Relative path must be a non-empty string', { relativePath });
+  }
+  if (relativePath.includes('\0')) {
+    fail('UNSAFE_PATH', `Relative path contains a NUL byte: ${relativePath}`, { relativePath });
+  }
+  if (CONTROL_CHARS_RE.test(relativePath)) {
+    fail('UNSAFE_PATH', `Relative path contains control characters: ${relativePath}`, { relativePath });
+  }
+  if (path.isAbsolute(relativePath) || /^[A-Za-z]:/.test(relativePath) || relativePath.startsWith('\\\\')) {
+    fail('UNSAFE_PATH', `Relative path must not be absolute: ${relativePath}`, { relativePath });
+  }
+  if (!allowBackslashes && relativePath.includes('\\')) {
+    fail('UNSAFE_PATH', `Relative path must use POSIX separators: ${relativePath}`, { relativePath });
+  }
+  const segments = relativePath.replace(/\\/g, '/').split('/').filter((s) => s !== '.');
+  if (!allowDotSegments && segments.some((s) => s === '..')) {
+    fail('UNSAFE_PATH', `Relative path contains dot segments: ${relativePath}`, { relativePath });
+  }
+  if (segments.some((s) => s === '')) {
+    fail('INVALID_PATH', `Relative path contains an empty segment: ${relativePath}`, { relativePath });
+  }
+  if (Number.isInteger(maxDepth) && maxDepth > 0 && segments.length > maxDepth) {
+    fail('PATH_DEPTH_EXCEEDED', `Relative path exceeds maximum depth of ${maxDepth}: ${relativePath}`, {
+      relativePath,
+      depth: segments.length,
+      maxDepth,
+    });
+  }
+  if (segments.some((s) => WINDOWS_RESERVED_RE.test(s.split('.')[0]))) {
+    fail('UNSAFE_PATH', `Relative path uses a reserved device name: ${relativePath}`, { relativePath });
+  }
+  const ext = typeof requireExtension === 'string' ? requireExtension : (requireExtension ? '.md' : null);
+  if (ext && !segments[segments.length - 1].toLowerCase().endsWith(ext.toLowerCase())) {
+    fail('INVALID_EXTENSION', `Relative path must end with ${ext}: ${relativePath}`, { relativePath, expectedExtension: ext });
+  }
+  return segments.join('/');
+}
