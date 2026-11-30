@@ -28,3 +28,36 @@ const ALLOWED_SECTION_KEYS = Object.freeze({
 
 const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
 
+function rangeError(field, value) {
+  const [min, max] = NUMERIC_BOUNDS[field];
+  return {
+    code: 'CONFIG_OUT_OF_RANGE',
+    message: `${field} must be an integer between ${min} and ${max}, got ${value}`,
+  };
+}
+
+function checkBoundedInteger(errors, field, value) {
+  const [min, max] = NUMERIC_BOUNDS[field];
+  if (!Number.isInteger(value) || value < min || value > max) {
+    errors.push(rangeError(field, value));
+  }
+}
+
+function checkRelativeDirectory(errors, field, value, { allowAbsolute = false } = {}) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    errors.push({ code: 'CONFIG_INVALID', message: `${field} must be a non-empty string` });
+    return;
+  }
+  if (CONTROL_CHARS_RE.test(value)) {
+    errors.push({ code: 'UNSAFE_PATH', message: `${field} contains control characters` });
+    return;
+  }
+  if (!allowAbsolute && path.isAbsolute(value)) {
+    errors.push({ code: 'UNSAFE_PATH', message: `${field} must be a relative path` });
+    return;
+  }
+  const normalized = value.replace(/\\/g, '/');
+  if (normalized.split('/').includes('..')) {
+    errors.push({ code: 'UNSAFE_PATH', message: `${field} must not contain ".." segments` });
+  }
+}
