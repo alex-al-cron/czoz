@@ -88,9 +88,9 @@ export function validateManifestSchema(manifest, config = {}) {
     }
   });
   // Report duplicate identifiers after per-field errors to keep diagnostics predictable.
-  for (const [id, index] of idFirstIndex) {
-    if (index.size > 1) {
-      errors.push({ code: 'DUPLICATE_ID', message: `Article id "${id}" is duplicated at ${index.join(', ')}` });
+  for (const [id, indexes] of idFirstIndex) {
+    if (indexes.length > 1) {
+      errors.push({ code: 'DUPLICATE_ID', message: `Article id "${id}" is duplicated at ${indexes.join(', ')}` });
     }
   }
   return { valid: errors.length === 0, errors };
