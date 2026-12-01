@@ -38,7 +38,7 @@ export function validateManifestSchema(manifest, config = {}) {
       message: `Manifest declares ${manifest.articles.length} articles, exceeding the ${maxArticles}-article limit`,
     });
   }
-  const ids = new Set();
+  const idFirstIndex = new Map();
   const paths = new Set();
   const maxBytes = limits.maxFileBytes;
   manifest.articles.forEach((entry, index) => {
