@@ -67,3 +67,12 @@ export function normalizeRelativePath(relativePath, rules = {}) {
   }
   return segments.join('/');
 }
+
+/** True when `candidate` is strictly inside `root` (or equal when allowEqual is true). */
+export function isPathWithinRoot(root, candidate, { allowEqual = false } = {}) {
+  const base = path.resolve(root);
+  const target = path.resolve(candidate);
+  const rel = path.relative(base, target);
+  if (rel === '') return allowEqual;
+  return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+}
