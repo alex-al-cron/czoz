@@ -65,6 +65,7 @@ test('validateManifestSchema detects version, field, checksum, path, duplicate a
     'UNSAFE_PATH',
     'MISSING_FIELD',
     'INVALID_ENTRY',
+    'DUPLICATE_ID',
   ]);
 });
 
