@@ -88,7 +88,7 @@ test('loadManifest honors custom manifestFile and pathRules from config', async 
   await withTempDir(async (dir) => {
     await mkdir(path.join(dir, 'content'), { recursive: true });
     const entry = validEntry({ path: 'articles\\win.md' });
-    await writeFile(path.join(dir, 'content', 'custom.json'), JSON.stringify(validManifest({ articles: [entry] })), 'utf8');
+    await writeFile(path.join(dir, 'custom.json'), JSON.stringify(validManifest({ articles: [entry] })), 'utf8');
     const loaded = await loadManifest(dir, { manifestFile: 'custom.json', pathRules: { allowBackslashes: true } });
     assert.equal(loaded.articles[0].path, 'articles\\win.md');
     await assert.rejects(
