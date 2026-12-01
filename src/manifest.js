@@ -52,6 +52,11 @@ export function validateManifestSchema(manifest, config = {}) {
         errors.push({ code: 'MISSING_FIELD', message: `${prefix}.${field} is required` });
       }
     }
+    if (typeof entry.id === 'string' && entry.id.length > 0) {
+      const positions = idFirstIndex.get(entry.id) || [];
+      positions.push(index);
+      idFirstIndex.set(entry.id, positions);
+    }
     for (const field of OPTIONAL_NUMERIC_FIELDS) {
       if (entry[field] === undefined) continue;
       if (!Number.isSafeInteger(entry[field]) || entry[field] < 0) {
