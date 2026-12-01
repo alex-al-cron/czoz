@@ -76,3 +76,19 @@ export function isPathWithinRoot(root, candidate, { allowEqual = false } = {}) {
   if (rel === '') return allowEqual;
   return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
+
+/** Assert containment of a resolved path inside `root`. */
+export function assertPathWithinRoot(root, candidate, { allowEqual = false, label = 'Path' } = {}) {
+  if (!isPathWithinRoot(root, candidate, { allowEqual })) {
+    fail('UNSAFE_PATH', `${label} escapes its allowed root: ${candidate}`, { root: path.resolve(root), candidate });
+  }
+  return path.resolve(candidate);
+}
+
+/** Normalize a relative path and resolve it safely inside `root`. */
+export function resolveSafePath(root, relativePath, rules = {}) {
+  const clean = normalizeRelativePath(relativePath, rules);
+  const base = path.resolve(root);
+  const resolved = path.resolve(base, clean);
+  return assertPathWithinRoot(base, resolved, { label: 'Relative path' });
+}
