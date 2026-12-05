@@ -20,3 +20,38 @@ function walkFiles(dir, files = []) {
 }
 
 /** Check UTF-8 text files for LF endings, no BOM, no trailing whitespace, tabs, and final newline. */
+export function checkFormat(root = ROOT) {
+  const files = walkFiles(root).sort();
+  const violations = [];
+  for (const file of files) {
+    const rel = path.relative(root, file).replace(/\\/g, '/');
+    const raw = fs.readFileSync(file);
+    if (raw.includes(0xef) && raw[0] === 0xef && raw[1] === 0xbb && raw[2] === 0xbf) {
+      violations.push({ file: rel, line: 1, rule: 'no-bom', message: 'File starts with a UTF-8 BOM' });
+    }
+    const text = raw.toString('utf8');
+    if (text.includes('\r')) {
+      violations.push({ file: rel, line: 1, rule: 'lf-only', message: 'File contains CR line endings' });
+    }
+    const lines = text.split('\n');
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      if (/[ \t]+$/.test(line)) {
+        violations.push({ file: rel, line: i + 1, rule: 'no-trailing-whitespace', message: 'Line has trailing whitespace' });
+      }
+      if (line.includes('\t')) {
+        violations.push({ file: rel, line: i + 1, rule: 'no-tabs', message: 'Line contains a tab character' });
+      }
+      if (MAX_LINE_LENGTH > 0 && line.length > MAX_LINE_LENGTH) {
+        violations.push({ file: rel, line: i + 1, rule: 'max-line-length', message: `Line exceeds ${MAX_LINE_LENGTH} characters` });
+      }
+    }
+    if (text.length > 0 && !text.endsWith('\n')) {
+      violations.push({ file: rel, line: lines.length, rule: 'final-newline', message: 'File must end with a newline' });
+    }
+    if (text.endsWith('\n\n')) {
+      violations.push({ file: rel, line: lines.length, rule: 'single-final-newline', message: 'File must not end with blank lines' });
+    }
+  }
+  return { checkedFiles: files.length, violations };
+}
