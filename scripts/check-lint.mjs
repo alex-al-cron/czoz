@@ -22,3 +22,33 @@ function walkFiles(dir, files = []) {
 }
 
 /** Syntax-check all JavaScript files via Node's checker and verify relative imports resolve. */
+export function runLint(root = ROOT) {
+  const files = walkFiles(root).sort();
+  const violations = [];
+  for (const file of files) {
+    const rel = path.relative(root, file).replace(/\\/g, '/');
+    const source = fs.readFileSync(file, 'utf8');
+    const isModule = file.endsWith('.mjs') || rel.startsWith('src/');
+    const check = spawnSync(process.execPath, isModule ? ['--input-type=module', '--check'] : ['--check'], {
+      input: source,
+      encoding: 'utf8',
+    });
+    if (check.status !== 0) {
+      violations.push({ file: rel, rule: 'syntax', message: (check.stderr || check.stdout || 'Syntax error').trim() });
+      continue;
+    }
+    for (const regex of [IMPORT_RE, DYNAMIC_IMPORT_RE, REQUIRE_RE]) {
+      regex.lastIndex = 0;
+      let match;
+      while ((match = regex.exec(source)) !== null) {
+        const specifier = match[1];
+        if (!specifier.startsWith('.')) continue;
+        const resolved = path.resolve(path.dirname(file), specifier);
+        if (!fs.existsSync(resolved)) {
+          violations.push({ file: rel, rule: 'unresolved-import', message: `Cannot resolve "${specifier}"` });
+        }
+      }
+    }
+  }
+  return { checkedFiles: files.length, violations };
+}
