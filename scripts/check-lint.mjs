@@ -52,3 +52,21 @@ export function runLint(root = ROOT) {
   }
   return { checkedFiles: files.length, violations };
 }
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { checkedFiles, violations } = runLint();
+  const report = {
+    ok: violations.length === 0,
+    command: 'lint',
+    checkedFiles,
+    errorCount: violations.length,
+    violations,
+  };
+  if (process.argv.includes('--human')) {
+    console.log(`Lint: ${checkedFiles} file(s), ${violations.length} violation(s)`);
+    for (const v of violations) console.log(`  ${v.file} [${v.rule}] ${v.message}`);
+  } else {
+    console.log(JSON.stringify(report, null, 2));
+  }
+  process.exitCode = violations.length === 0 ? EXIT_CODES.OK : EXIT_CODES.INTERNAL;
+}
