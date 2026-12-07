@@ -148,3 +148,37 @@ export function reportError(error, { human = false } = {}) {
   }
   return exitCode;
 }
+
+/** Run an async command body with unified argument errors, output and exit codes. */
+export async function runCli(argv, config) {
+  let human = false;
+  try {
+    const parsed = parseArgs(argv, config);
+    const options = parsed.options;
+    human = Boolean(options['--human']);
+    if (options['--version']) {
+      console.log(human ? `czoz ${config.version}` : formatJson({ ok: true, command: config.name, version: config.version }));
+      return EXIT_CODES.OK;
+    }
+    if (options['--help']) {
+      process.stdout.write(renderHelp(config.name, config.description, config.usage, config.specs));
+      return EXIT_CODES.OK;
+    }
+    const result = await config.handler(options, parsed.positionals);
+    const exitCode = result && Number.isInteger(result.exitCode) ? result.exitCode : EXIT_CODES.OK;
+    const report = {
+      ok: exitCode === EXIT_CODES.OK,
+      command: config.name,
+      exitCode,
+      ...(result && typeof result === 'object' ? result.report || { data: result.data } : {}),
+    };
+    if (human) {
+      process.stdout.write(config.formatHuman ? config.formatHuman(result, report) : `${report.message || config.name}\n`);
+    } else {
+      process.stdout.write(formatJson(report));
+    }
+    return exitCode;
+  } catch (error) {
+    return reportError(error, { human });
+  }
+}
