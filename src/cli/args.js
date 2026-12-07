@@ -34,3 +34,71 @@ export class CliUsageError extends Error {
     };
   }
 }
+
+/** Parse `--key=value`, `--key value`, boolean `--flag`, and `--no-flag` options. */
+export function parseArgs(argv, options = {}) {
+  if (!Array.isArray(argv)) {
+    throw new CliUsageError('Argument list must be an array');
+  }
+  const specs = { ...COMMON_OPTIONS, ...(options.specs || {}) };
+  const aliases = {};
+  for (const [name, spec] of Object.entries(specs)) {
+    if (spec.alias) aliases[spec.alias] = name;
+  }
+  const result = { ...(options.defaults || {}) };
+  const positionals = [];
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (typeof token !== 'string') {
+      throw new CliUsageError(`Invalid argument: ${String(token)}`);
+    }
+    if (token === '--') {
+      positionals.push(...argv.slice(i + 1));
+      break;
+    }
+    if (token.startsWith('--') && token.length > 2) {
+      const eq = token.indexOf('=');
+      const rawName = eq === -1 ? token : token.slice(0, eq);
+      const inlineValue = eq === -1 ? undefined : token.slice(eq + 1);
+      const name = aliases[rawName] || rawName;
+      const spec = specs[name];
+      if (!spec) throw new CliUsageError(`Unknown option: ${rawName}`);
+      if (spec.type === 'boolean') {
+        if (inlineValue !== undefined) {
+          if (inlineValue !== 'true' && inlineValue !== 'false') {
+            throw new CliUsageError(`Option ${rawName} expects true or false, got "${inlineValue}"`);
+          }
+          result[name] = inlineValue === 'true';
+        } else {
+          result[name] = true;
+        }
+        continue;
+      }
+      let value = inlineValue;
+      if (value === undefined) {
+        const next = argv[i + 1];
+        if (next === undefined || next.startsWith('-')) {
+          throw new CliUsageError(`Option ${rawName} requires a value`);
+        }
+        value = next;
+        i += 1;
+      }
+      if (value === '') throw new CliUsageError(`Option ${rawName} cannot be empty`);
+      if (Array.isArray(spec.choices) && !spec.choices.includes(value)) {
+        throw new CliUsageError(`Option ${rawName} must be one of: ${spec.choices.join(', ')}`);
+      }
+      result[name] = value;
+      continue;
+    }
+    if (token.startsWith('-') && token.length > 1 && aliases[token]) {
+      result[aliases[token]] = true;
+      continue;
+    }
+    if (token.startsWith('-') && token.length > 1) {
+      throw new CliUsageError(`Unknown option: ${token}`);
+    }
+    positionals.push(token);
+  }
+  return { options: result, positionals };
+}
