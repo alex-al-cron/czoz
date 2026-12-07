@@ -116,3 +116,35 @@ export function renderHelp(command, description, usage, specs = {}) {
   }
   return `${lines.join('\n')}\n`;
 }
+
+/** Serialize a JSON report consistently across all commands. */
+export function formatJson(payload) {
+  return `${JSON.stringify(payload, null, 2)}\n`;
+}
+
+/** Resolve a process exit code from an unknown thrown value. */
+export function errorExitCode(error) {
+  if (error && Number.isInteger(error.exitCode)) return error.exitCode;
+  return EXIT_CODES.INTERNAL;
+}
+
+/** Print an error in unified JSON or human format and set process.exitCode. */
+export function reportError(error, { human = false } = {}) {
+  const exitCode = errorExitCode(error);
+  const payload = error && typeof error.toJSON === 'function'
+    ? error.toJSON()
+    : {
+      name: error instanceof Error ? error.name : 'Error',
+      code: (error && error.code) || 'INTERNAL_ERROR',
+      category: 'INTERNAL',
+      severity: 'error',
+      exitCode,
+      message: error instanceof Error ? error.message : String(error),
+    };
+  if (human) {
+    console.error(`[${payload.code}] ${payload.message}`);
+  } else {
+    console.error(formatJson({ ok: false, error: payload }));
+  }
+  return exitCode;
+}
