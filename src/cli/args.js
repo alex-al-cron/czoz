@@ -102,3 +102,17 @@ export function parseArgs(argv, options = {}) {
   }
   return { options: result, positionals };
 }
+
+/** Render a uniform help text from the shared option definitions. */
+export function renderHelp(command, description, usage, specs = {}) {
+  const all = { ...COMMON_OPTIONS, ...specs };
+  const lines = [description, '', `用法: ${usage}`, '', '选项:'];
+  for (const [name, spec] of Object.entries(all)) {
+    const label = spec.alias ? `${name}, ${spec.alias}` : name;
+    const hint = spec.type === 'string'
+      ? ` <${spec.placeholder || 'value'}>${spec.choices ? ` (${spec.choices.join('|')})` : ''}`
+      : '';
+    lines.push(`  ${(label + hint).padEnd(32)}${spec.description || ''}`);
+  }
+  return `${lines.join('\n')}\n`;
+}
