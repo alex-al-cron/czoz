@@ -86,3 +86,40 @@ export async function validateCommand(options) {
 }
 
 /** `build`: normalize articles and produce dist artifacts. */
+export async function buildCommand(options) {
+  const { manifest, articles } = await loadContentForCli(options);
+  const dryRun = Boolean(options['--dry-run']);
+  const strict = Boolean(options['--strict']);
+  const outArg = options['--out'];
+  const outDir = outArg ? path.resolve(outArg) : path.join(PROJECT_ROOT, 'dist');
+  const result = buildArtifacts(articles, {
+    outDir,
+    dryRun,
+    strict,
+    rules: { links: { unsafeLinkPolicy: 'neutralize' } },
+  });
+  const message = `${dryRun ? 'Dry run' : 'Built'} ${result.files.length} file(s) from ${manifest.articles.length} article(s) -> ${result.outDir}`;
+  return {
+    exitCode: EXIT_CODES.OK,
+    report: {
+      ok: true,
+      command: 'build',
+      exitCode: EXIT_CODES.OK,
+      dryRun: result.dryRun,
+      outDir: result.outDir,
+      articleCount: result.summary.articleCount,
+      files: result.files,
+      errors: result.summary.totalErrors,
+      warnings: result.summary.totalWarnings,
+    },
+    message,
+    formatHuman: () => {
+      const lines = [message];
+      for (const file of result.files) lines.push(`  ${dryRun ? '[preview]' : '[written] '} ${file}`);
+      lines.push(`Errors: ${result.summary.totalErrors}, Warnings: ${result.summary.totalWarnings}`);
+      return `${lines.join('\n')}\n`;
+    },
+  };
+}
+
+/** `check`: run format, static analysis, unit tests, validate and build in sequence. */
