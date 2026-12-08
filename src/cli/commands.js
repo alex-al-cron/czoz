@@ -181,3 +181,48 @@ export async function checkCommand(options, positionals, deps = {}) {
     },
   };
 }
+
+function truncate(text, max) {
+  return text.length > max ? `${text.slice(0, max)}\n... (truncated)` : text;
+}
+
+function defaultRunScript(args) {
+  return import('node:child_process').then(({ spawn }) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, args, { cwd: PROJECT_ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    child.stdout.on('data', (chunk) => { output += chunk; });
+    child.stderr.on('data', (chunk) => { output += chunk; });
+    child.on('error', reject);
+    child.on('close', (code) => resolve({ exitCode: code === null ? EXIT_CODES.INTERNAL : code, output }));
+  }));
+}
+
+export const COMMAND_SPECS = Object.freeze({
+  validate: {
+    name: 'validate',
+    description: '校验清单、SHA-256 与文章审计发现。',
+    usage: 'node scripts/validate-content.mjs [options]',
+    specs: CONTENT_OPTIONS,
+    handler: validateCommand,
+  },
+  build: {
+    name: 'build',
+    description: '规范化文章并生成构建产物。',
+    usage: 'node scripts/build.mjs [options]',
+    specs: BUILD_OPTIONS,
+    handler: buildCommand,
+  },
+  check: {
+    name: 'check',
+    description: '串联格式检查、静态检查、单元测试、内容校验与构建检查。',
+    usage: 'node scripts/check.mjs [options]',
+    specs: CHECK_OPTIONS,
+    handler: checkCommand,
+  },
+});
+
+export function assertNoPositionals(positionals, command) {
+  if (positionals.length > 0) {
+    throw new CliUsageError(`Command "${command}" does not accept positional arguments: ${positionals.join(' ')}`);
+  }
+}
