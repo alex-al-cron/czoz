@@ -46,3 +46,10 @@ export async function dispatch(argv, { stdout = console.log, stderr = console.er
     },
   });
 }
+
+const invoked = process.argv[1] && path.resolve(process.argv[1]);
+if (invoked === fileURLToPath(import.meta.url)) {
+  dispatch(process.argv.slice(2)).then((code) => {
+    process.exitCode = code;
+  });
+}
