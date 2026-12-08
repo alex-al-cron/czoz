@@ -123,3 +123,61 @@ export async function buildCommand(options) {
 }
 
 /** `check`: run format, static analysis, unit tests, validate and build in sequence. */
+export async function checkCommand(options, positionals, deps = {}) {
+  const runScript = deps.runScript || defaultRunScript;
+  const steps = [];
+  const outArg = options['--out'];
+  const extraArgs = ['--strict', ...(outArg ? [`--out=${outArg}`] : [])];
+  const plan = [
+    { name: 'format', skip: Boolean(options['--skip-format']), script: 'scripts/check-format.mjs', args: [] },
+    { name: 'lint', skip: Boolean(options['--skip-lint']), script: 'scripts/check-lint.mjs', args: [] },
+    { name: 'test', skip: Boolean(options['--skip-test']), script: null, args: ['--test'] },
+    { name: 'validate', skip: false, script: 'scripts/validate-content.mjs', args: extraArgs },
+    { name: 'build', skip: Boolean(options['--skip-build']), script: 'scripts/build.mjs', args: ['--dry-run', ...extraArgs] },
+  ];
+
+  for (const step of plan) {
+    if (step.skip) {
+      steps.push({ name: step.name, status: 'skipped', exitCode: 0, output: '' });
+      continue;
+    }
+    const started = Date.now();
+    const outcome = await runScript(step.script ? [step.script, ...step.args] : step.args);
+    steps.push({
+      name: step.name,
+      status: outcome.exitCode === 0 ? 'passed' : 'failed',
+      exitCode: outcome.exitCode,
+      durationMs: Date.now() - started,
+      output: truncate(String(outcome.output || ''), 4000),
+    });
+    if (outcome.exitCode !== 0) break;
+  }
+
+  const failed = steps.find((s) => s.status === 'failed');
+  const exitCode = failed ? failed.exitCode : EXIT_CODES.OK;
+  const report = {
+    ok: !failed,
+    command: 'check',
+    exitCode,
+    steps,
+    failedStep: failed ? failed.name : null,
+  };
+  const message = failed
+    ? `Check failed at ${failed.name} (exit ${failed.exitCode})`
+    : `Check passed: ${steps.filter((s) => s.status === 'passed').length} step(s)`;
+  return {
+    exitCode,
+    report,
+    message,
+    formatHuman: () => {
+      const lines = [message];
+      for (const step of steps) {
+        lines.push(`  [${step.status}] ${step.name}${step.durationMs !== undefined ? ` (${step.durationMs}ms)` : ''}`);
+        if (step.status === 'failed' && step.output) {
+          lines.push(...step.output.trimEnd().split('\n').map((line) => `      ${line}`));
+        }
+      }
+      return `${lines.join('\n')}\n`;
+    },
+  };
+}
