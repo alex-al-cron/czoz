@@ -40,3 +40,49 @@ function jsonReport(data, humanMessage) {
 }
 
 /** `validate`: check manifest, checksums and Markdown findings. */
+export async function validateCommand(options) {
+  const { manifest, articles } = await loadContentForCli(options);
+  const strict = Boolean(options['--strict']);
+  const findings = articles.flatMap(({ entry, audit }) =>
+    audit.findings.map((f) => ({ id: entry.id, path: entry.path, ...f })));
+  const errors = findings.filter((f) => f.severity === 'error');
+  const warnings = findings.filter((f) => f.severity === 'warning');
+  const exitCode = strict && errors.length > 0 ? getErrorMeta('INVALID_INPUT').exitCode : EXIT_CODES.OK;
+  const report = {
+    ok: exitCode === EXIT_CODES.OK,
+    command: 'validate',
+    exitCode,
+    version: manifest.version,
+    articleCount: articles.length,
+    errors: errors.length,
+    warnings: warnings.length,
+    findings,
+    articles: articles.map(({ entry, audit }) => ({
+      id: entry.id,
+      path: entry.path,
+      title: audit.title,
+      checksumOk: true,
+      encoding: audit.encoding,
+      stats: audit.stats,
+      findings: audit.findings,
+    })),
+  };
+  const message = `Articles: ${articles.length}, errors: ${errors.length}, warnings: ${warnings.length}`;
+  return {
+    exitCode,
+    report,
+    message,
+    formatHuman: () => {
+      const lines = [message];
+      for (const article of report.articles) {
+        lines.push(`- ${article.id} (${article.path}): ${article.stats.lines} lines, ${article.stats.headings} headings, ${article.stats.bareUrls} bare URLs, ${article.findings.length} findings`);
+        for (const finding of article.findings) {
+          lines.push(`    [${finding.severity}] ${finding.code}: ${finding.message}`);
+        }
+      }
+      return `${lines.join('\n')}\n`;
+    },
+  };
+}
+
+/** `build`: normalize articles and produce dist artifacts. */
