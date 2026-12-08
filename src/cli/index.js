@@ -19,3 +19,30 @@ const HELP = `czoz CLI ${CLI_VERSION}
 
 运行 "node scripts/cli.mjs <command> --help" 查看各命令选项。
 `;
+
+/** Dispatch a CLI invocation with an argv array (excluding node and script path). */
+export async function dispatch(argv, { stdout = console.log, stderr = console.error } = {}) {
+  const [commandName, ...rest] = argv;
+  if (!commandName || commandName === '--help' || commandName === '-h') {
+    stdout(HELP);
+    return EXIT_CODES.OK;
+  }
+  if (commandName === '--version' || commandName === '-v') {
+    stdout(formatJson({ ok: true, version: CLI_VERSION }));
+    return EXIT_CODES.OK;
+  }
+  const spec = COMMAND_SPECS[commandName];
+  if (!spec) {
+    const err = new CliUsageError(`Unknown command: ${commandName}`);
+    stderr(formatJson({ ok: false, error: err.toJSON() }));
+    return err.exitCode;
+  }
+  return runCli(rest, {
+    ...spec,
+    version: CLI_VERSION,
+    handler: (options, positionals) => {
+      assertNoPositionals(positionals, spec.name);
+      return spec.handler(options, positionals);
+    },
+  });
+}
