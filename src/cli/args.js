@@ -173,7 +173,12 @@ export async function runCli(argv, config) {
       ...(result && typeof result === 'object' ? result.report || { data: result.data } : {}),
     };
     if (human) {
-      process.stdout.write(config.formatHuman ? config.formatHuman(result, report) : `${report.message || config.name}\n`);
+      const humanText = typeof config.formatHuman === 'function'
+        ? config.formatHuman(result, report)
+        : (result && typeof result.formatHuman === 'function'
+          ? result.formatHuman()
+          : `${report.message || config.name}\n`);
+      process.stdout.write(humanText);
     } else {
       process.stdout.write(formatJson(report));
     }
