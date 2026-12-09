@@ -28,7 +28,7 @@ export function runLint(root = ROOT) {
   for (const file of files) {
     const rel = path.relative(root, file).replace(/\\/g, '/');
     const source = fs.readFileSync(file, 'utf8');
-    const isModule = file.endsWith('.mjs') || rel.startsWith('src/');
+    const isModule = file.endsWith('.mjs') || rel.startsWith('src/') || rel.startsWith('tests/');
     const check = spawnSync(process.execPath, isModule ? ['--input-type=module', '--check'] : ['--check'], {
       input: source,
       encoding: 'utf8',
