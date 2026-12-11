@@ -44,3 +44,5 @@
 
 ### Changed
 - 迁移 `2026精品观察：博彩业-知乎城事.md` 至 `content/articles/2026精品观察：博彩业-知乎城事.md`，并在 `content/manifest.json` 登记；移除 UTF-8 BOM、转换 CRLF 为 LF、修复 `<strong><h1>` 为 `# ` 标题，其余原文内容保持不变。
+
+[1.0.0]: https://github.com/alex-al-cron/czoz/releases/tag/v1.0.0
