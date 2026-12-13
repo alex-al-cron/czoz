@@ -8,3 +8,19 @@
 - 无需 `npm install`；不要引入运行时第三方依赖
 - 文本规范：UTF-8 无 BOM、LF 换行、无行尾空格、无 Tab 字符、文件末尾恰好一个换行符（由 `scripts/check-format.mjs` 强制执行）
 
+## 目录约定
+
+| 目录 | 职责 |
+| --- | --- |
+| `src/cli/` | 参数解析、命令注册、分发与输出格式化 |
+| `src/core/` | 纯逻辑模块（配置 schema、路径安全、规范化、校验器、构建、摘要） |
+| `src/errors/` | 错误码目录与领域异常类；`src/errors.js` 为兼容入口 |
+| `src/utils/fsSafe/` | UTF-8 校验、限量读取、原子写入 |
+| `scripts/` | `node scripts/<name>.mjs` 可执行入口与独立检查脚本 |
+| `tests/` | `node --test` 单元测试与临时目录辅助函数 |
+| `config/` | 默认配置 |
+| `content/` | 文章正文与清单（原文内容需谨慎改动） |
+| `docs/` | 架构与配置参考文档 |
+
+模块拆分遵循「入口兼容、实现内聚」：修改 `src/content.js` 等兼容入口的导出时，确保再导出集合保持向后兼容；新能力优先放到 `src/core/` 的对应子模块，再由上层入口组合。
+
