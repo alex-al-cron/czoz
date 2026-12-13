@@ -24,3 +24,13 @@
 
 模块拆分遵循「入口兼容、实现内聚」：修改 `src/content.js` 等兼容入口的导出时，确保再导出集合保持向后兼容；新能力优先放到 `src/core/` 的对应子模块，再由上层入口组合。
 
+## 编码约定
+
+- 使用 ESM (`import` / `export`)，源码文件名使用 `.js`，可执行入口使用 `.mjs`。
+- 公共函数与类附带 JSDoc 注释，说明行为、参数与边界。
+- 不要吞掉异常：使用 `src/errors/` 中的领域异常与稳定错误码，携带结构化 `details`。
+- 新增错误码必须同步更新 `src/errors/codes.js`、README 错误码表与 CHANGELOG。
+- 所有文件路径必须经过 `src/core/pathSafety/index.js` 或 `src/config.js` 的路径解析，禁止直接拼接用户输入到文件系统路径。
+- 文件写入优先使用 `src/utils/fsSafe/index.js` 的原子写入工具。
+- 新增配置项必须同步更新 `config/defaults.json`、`src/core/configSchema/index.js`、`docs/configuration.md` 与 `tests/config.test.js`。
+
