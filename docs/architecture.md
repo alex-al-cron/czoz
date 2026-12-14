@@ -31,3 +31,18 @@ src/audit.js           编码检测、规范化、标题/链接/占位符审计�
 src/errors/            错误码目录、Exit Code 与领域异常类
 ```
 
+## 核心数据流
+
+### 1. 配置解析 (`src/config.js` + `src/core/configSchema/index.js`)
+
+`loadConfig(options)` 按以下优先级合并配置层：
+
+1. `config/defaults.json`（`DEFAULT_CONFIG`）
+2. `configFile` 指定的 JSON 文件
+3. 清单内的 `config` 字段
+4. 显式传入的选项
+
+嵌套已知分区（`pathRules`、`loading`、`limits`、`write`）做浅合并；`configFile`、`cwd`、`paths` 等运行时字段不参与合并。每一层都经过 `validateConfigObject` 校验，未知键、类型错误、越界数值与交叉字段冲突（如 `limits.maxManifestBytes > limits.maxFileBytes`）都会抛出 `ConfigError`。
+
+`resolveContentPaths` 将 `contentDir`、`manifestFile`、`articlesDir` 解析为绝对路径，并确认 `manifestPath` 与 `articlesDir` 不逃逸 `contentDir`。
+
