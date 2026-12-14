@@ -30,3 +30,22 @@
 
 运行时字段 `cwd`（工作目录覆盖）与 `configFile` 仅在显式选项中允许：`cwd` 必须是非空字符串，`configFile` 在 `readConfigFile` 中按项目根目录解析相对路径。未知顶层键返回 `UNKNOWN_CONFIG_KEY`。
 
+## pathRules
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `allowBackslashes` | boolean | `false` | 是否允许路径中的 `\` 分隔符 |
+| `allowDotSegments` | boolean | `false` | 是否允许 `.` 段；`..` 始终禁止 |
+| `requireExtension` | boolean \| string | `".md"` | `false` 关闭扩展名检查；字符串须匹配 `/^\.[a-z0-9]+$/i` |
+| `maxDepth` | integer | `16` | 路径最大层级，范围 `[1, 64]` |
+
+违反规则时根据原因抛出 `INVALID_PATH`、`UNSAFE_PATH`、`INVALID_EXTENSION` 或 `PATH_DEPTH_EXCEEDED`（分类 `PATH_SECURITY`，退出码 `6`）。
+
+## loading
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `verifyChecksum` | boolean | `true` | 文章加载时比对清单 SHA-256；不匹配抛 `CHECKSUM_MISMATCH` |
+| `normalizeLineEndings` | boolean | `true` | 计算校验和前是否将 CRLF/CR 统一为 LF |
+| `strict` | boolean | `false` | 加载流程的严格模式开关 |
+
