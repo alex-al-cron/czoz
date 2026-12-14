@@ -69,3 +69,24 @@
 
 ## 示例
 
+### 自定义配置文件 `my-config.json`
+
+```json
+{
+  "contentDir": "content",
+  "manifestFile": "manifest.json",
+  "limits": {
+    "maxFileBytes": 2097152,
+    "maxArticles": 100
+  },
+  "pathRules": {
+    "maxDepth": 8
+  }
+}
+```
+
+```bash
+node scripts/cli.mjs validate --config my-config.json --human
+node scripts/build.mjs --config my-config.json --dry-run --human
+```
+
