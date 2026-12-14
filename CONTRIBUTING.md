@@ -34,3 +34,18 @@
 - 文件写入优先使用 `src/utils/fsSafe/index.js` 的原子写入工具。
 - 新增配置项必须同步更新 `config/defaults.json`、`src/core/configSchema/index.js`、`docs/configuration.md` 与 `tests/config.test.js`。
 
+## 测试要求
+
+- 使用 Node.js 内置 `node:test` 与 `node:assert/strict`；临时文件与目录通过 `tests/helpers.js` 创建并清理。
+- 每个新增或修改的核心逻辑都应覆盖正常路径、边界值与异常路径（错误码、退出码、幂等性）。
+- 提交前运行：
+
+```bash
+node --test
+node scripts/check-format.mjs --human
+node scripts/check-lint.mjs --human
+node scripts/check.mjs --human
+```
+
+`node scripts/check.mjs` 会依次执行格式检查、静态检查、单元测试、内容校验与构建预演，任一步失败即短路。
+
