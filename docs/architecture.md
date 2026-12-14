@@ -83,3 +83,23 @@ src/errors/            错误码目录、Exit Code 与领域异常类
 
 `--dry-run` 仅计算结果不落盘；`--out` 指定输出目录（默认 `dist/`）。危险链接使用 `unsafeLinkPolicy: 'neutralize'` 中和。
 
+## 安全边界
+
+| 边界 | 实现 | 防护目标 |
+| --- | --- | --- |
+| 路径 | `src/core/pathSafety/index.js`、`src/config.js` | 绝对路径注入、`..` 穿越、反斜杠、NUL/控制字符、非法扩展名、过深路径 |
+| 体积 | `src/utils/fsSafe/index.js`、`src/core/configSchema/index.js` | 大文件耗尽内存；`maxBytes + 1` 读取策略与分层上限校验 |
+| 编码 | `src/utils/fsSafe/index.js`、`src/audit.js` | 非 UTF-8 字节与 BOM 导致的解析歧义 |
+| 完整性 | `src/loader.js` | 清单 SHA-256 与正文内容不一致 |
+| 写入 | `src/utils/fsSafe/index.js` | 崩溃或重试导致的半写文件：临时文件 → fsync → rename |
+| 输出 | `src/core/builder/index.js` | 原始文章中的不安全链接被中和 |
+
+## 错误与退出码模型
+
+`src/errors/codes.js` 是错误码与退出码的唯一事实来源；`src/errors/index.js` 提供 `ContentError` 及按分类细分的 `ConfigError`、`ManifestError`、`ContentIOError`、`PathSecurityError`、`ValidationError`，并提供 `toContentError`、`createContentError`、`getErrorMeta`、`exitCodeForCategory`。`src/errors.js` 保留向后兼容再导出。
+
+CLI 参数错误使用 `CliUsageError`（`CLI_USAGE`，退出码 `2`）；`runCli` 统一捕获异常，输出结构化 JSON 或 `[CODE] message` 并设置 `process.exitCode`。
+
+## CLI 分发
+
+`scripts/cli.mjs` 调用 `dispatch(process.argv.slice(2))`；`src/cli/index.js` 解析全局 `--help`/`--version` 并分派到 `COMMAND_SPECS`（`validate`、`build`、`check`）。`src/cli/args.js` 负责选项校验与输出格式化；`src/cli/commands.js` 实现命令体与 `check` 的步骤编排（format → lint → test → validate → build --dry-run，失败即短路）。`scripts/check.mjs`、`scripts/build.mjs`、`scripts/validate-content.mjs`、`scripts/audit-content.mjs` 均为对应命令的薄包装，保证退出码与输出一致性。
