@@ -49,3 +49,23 @@
 | `normalizeLineEndings` | boolean | `true` | 计算校验和前是否将 CRLF/CR 统一为 LF |
 | `strict` | boolean | `false` | 加载流程的严格模式开关 |
 
+## limits
+
+| 字段 | 类型 | 默认值 | 允许范围 | 说明 |
+| --- | --- | --- | --- | --- |
+| `maxFileBytes` | integer | `10485760` (10 MiB) | `[1, 1073741824]` | 单篇文章最大字节数，超出抛 `FILE_TOO_LARGE` |
+| `maxManifestBytes` | integer | `1048576` (1 MiB) | `[1, 134217728]` | 清单文件最大字节数；不得大于 `maxFileBytes` |
+| `maxPathDepth` | integer | `16` | `[1, 64]` | 未显式设置 `pathRules.maxDepth` 时的路径深度上限 |
+| `maxArticles` | integer | `1000` | `[1, 100000]` | 清单可声明的最大文章数，超出抛 `MANIFEST_TOO_LARGE` |
+
+所有 `limits` 字段必须为整数，否则返回 `CONFIG_OUT_OF_RANGE`。`maxManifestBytes > maxFileBytes` 也会触发 `CONFIG_OUT_OF_RANGE`。
+
+## write
+
+| 字段 | 类型 | 默认值 | 允许范围 | 说明 |
+| --- | --- | --- | --- | --- |
+| `atomic` | boolean | `true` | — | 是否使用临时文件 + fsync + rename 原子写入 |
+| `retries` | integer | `2` | `[0, 10]` | 原子写入失败重试次数，耗尽后抛 `ATOMIC_WRITE_FAILED` |
+
+## 示例
+
