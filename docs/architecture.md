@@ -1,0 +1,33 @@
+# 架构说明
+
+czoz 采用零依赖、分层清晰的 ESM 架构。所有模块仅使用 Node.js 内置 API；对外 API 通过兼容入口保持稳定，内部实现按职责拆分。
+
+## 分层概览
+
+```text
+scripts/*.mjs (CLI 与独立脚本入口)
+        │
+        ▼
+src/cli/               参数解析、命令注册、分发与统一错误/退出码输出
+        │
+        ▼
+src/content.js         统一内容入口（再导出 config / manifest / loader）
+        ├── src/config.js      默认配置加载、层级合并、路径解析
+        ├── src/manifest.js    清单 schema 校验、解析与安全读取
+        └── src/loader.js      文章安全读取、校验和核验与审计
+        │
+        ▼
+src/core/              纯逻辑与平台边界能力
+        ├── configSchema/      配置字段白名单、类型与数值范围校验
+        ├── pathSafety/        相对路径规范化、越界与深度防护
+        ├── normalizer/        空白、换行、链接、表格规范化规则
+        ├── validator/         frontmatter 与 Markdown 结构/链接校验
+        ├── builder/           构建产物生成（目录、索引、摘要）
+        └── summary.js         文章摘要与统计汇总
+        │
+        ▼
+src/utils/fsSafe/      严格 UTF-8、字节上限读取与原子写入
+src/audit.js           编码检测、规范化、标题/链接/占位符审计与 SHA-256
+src/errors/            错误码目录、Exit Code 与领域异常类
+```
+
