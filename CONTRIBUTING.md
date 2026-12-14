@@ -49,3 +49,15 @@ node scripts/check.mjs --human
 
 `node scripts/check.mjs` 会依次执行格式检查、静态检查、单元测试、内容校验与构建预演，任一步失败即短路。
 
+## 内容与文档约定
+
+- `content/articles/` 下的原始文章应如实保留，原始博彩推广文本与混淆链接仅作审计样本；_format/migration_ 仅允许 BOM 移除、CRLF→LF 与损坏标题标签修复。
+- 修改文章内容后必须同步更新 `content/manifest.json` 中的 `bytes`、`lines`、`sha256` 与 `stats`；可借助 `node scripts/migrate-article.mjs` 重新计算。
+- 修改 CLI 选项、配置字段、错误码或命令行为时，同步更新 `README.md`、`docs/architecture.md`、`docs/configuration.md` 与 `CHANGELOG.md`。
+- `CHANGELOG.md` 使用 Keep a Changelog 风格，按日期倒序记录 `Added` / `Changed` / `Fixed` / `Removed`；日期使用本地日期 `YYYY-MM-DD`。
+
+## 提交说明
+
+- 提交信息使用简洁中文动词开头，例如「补充配置范围校验」「修复帮助输出退出码」。
+- 一次提交聚焦一个内聚变更（配置/代码/测试/文档分层提交更易于审查）。
+- 发布前核对 `node scripts/cli.mjs --version`、README 中的版本标签与 CHANGELOG 最新版本条目一致。
