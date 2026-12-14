@@ -46,3 +46,22 @@ src/errors/            错误码目录、Exit Code 与领域异常类
 
 `resolveContentPaths` 将 `contentDir`、`manifestFile`、`articlesDir` 解析为绝对路径，并确认 `manifestPath` 与 `articlesDir` 不逃逸 `contentDir`。
 
+### 2. 清单加载 (`src/manifest.js`)
+
+`loadManifest` → `readTextFileWithLimit`（受 `limits.maxManifestBytes` 限制，严格 UTF-8 无 BOM）→ `parseManifest`（JSON 解析）→ `validateManifestSchema`：
+
+- 校验 `version === manifestVersion`（当前为 `1`）、`articles` 数组类型与 `limits.maxArticles` 上限。
+- 校验条目必填字段 `id`、`path`、`title`、`encoding`、`sha256`，可选非负整数 `bytes`、`lines`，以及 64 位十六进制校验和格式。
+- 使用 `normalizeRelativePath` 规范化并校验每条 `path`，检测重复 `id` 与重复 `path`。
+- 文件名或路径错误通过 `src/errors/` 的稳定错误码上报（`INVALID_PATH`、`UNSAFE_PATH`、`INVALID_EXTENSION`、`PATH_DEPTH_EXCEEDED` 等）。
+
+### 3. 文章加载 (`src/loader.js`)
+
+`loadContent` 先加载清单，再逐篇调用 `loadArticle`：
+
+1. `resolveArticlePath` 在 `contentDir` 内安全解析文章路径。
+2. `readFileWithLimit` 受 `limits.maxFileBytes` 约束，读取失败映射为 `ARTICLE_NOT_FOUND` 或 `FILE_TOO_LARGE`。
+3. `detectEncoding` 检查 UTF-8 合法性与 BOM/换行符；非法 UTF-8 抛 `INVALID_UTF8`。
+4. 默认做 LF 规范化后计算 SHA-256（可通过 `loading.normalizeLineEndings: false` 关闭）；与清单 `sha256` 不一致时抛 `CHECKSUM_MISMATCH`（可通过 `loading.verifyChecksum: false` 关闭）。
+5. `auditArticle` 生成标题、链接、占位符与审计发现。
+
