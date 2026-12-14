@@ -65,3 +65,21 @@ src/errors/            错误码目录、Exit Code 与领域异常类
 4. 默认做 LF 规范化后计算 SHA-256（可通过 `loading.normalizeLineEndings: false` 关闭）；与清单 `sha256` 不一致时抛 `CHECKSUM_MISMATCH`（可通过 `loading.verifyChecksum: false` 关闭）。
 5. `auditArticle` 生成标题、链接、占位符与审计发现。
 
+### 4. 审计与校验
+
+- `src/audit.js`：适用于迁移与基线的审计，检测 BOM/CRLF、标题层级、Markdown 链接/图片/裸 URL/混淆 URL、占位符并计算 SHA-256。
+- `src/core/validator/`：适用于规范化文本的严格校验，涵盖 frontmatter（`FRONTMATTER_*`）与 Markdown 结构（`EMPTY_DOCUMENT`、`FIRST_HEADING_NOT_H1`、`SKIPPED_HEADING_LEVEL`、`RAW_HTML_HEADING`、`UNCLOSED_CODE_FENCE`、`MALFORMED_LINK`、`BROKEN_ANCHOR`、`RELATIVE_LINK_NOT_FOUND` 等）。
+
+审计发现带 `severity: 'error' | 'warning'`；`--strict` 仅在存在 `error` 级发现时返回非零退出码，原始文章的推广/占位符 `warning` 不会阻断校验。
+
+### 5. 构建 (`src/core/builder/index.js`)
+
+`buildArtifacts(articles, options)` 接收已加载且校验通过的文章，依次执行 `src/core/normalizer/` 中的空白、换行、链接、表格规范化规则，生成：
+
+- 规范化后的文章副本（`articles/<path>`）
+- `index.md` 内容索引
+- `directory.md` 内容目录
+- `summary.md` 与 `summary.json` 构建摘要
+
+`--dry-run` 仅计算结果不落盘；`--out` 指定输出目录（默认 `dist/`）。危险链接使用 `unsafeLinkPolicy: 'neutralize'` 中和。
+
