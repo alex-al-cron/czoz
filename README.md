@@ -113,7 +113,7 @@ node scripts/migrate-article.mjs --remove-source
 | `build` | 规范化文章并生成 `dist/` 产物（目录、索引、摘要） | `scripts/build.mjs` |
 | `check` | 串联格式、静态检查、单元测试、内容校验与构建预演 | `scripts/check.mjs` |
 
-## 使用方式
+公共选项（所有命令支持）：
 
 ```bash
 # 迁移根目录原始文章（可选 --remove-source 删除根目录原文件）
