@@ -71,8 +71,20 @@ node scripts/migrate-article.mjs --remove-source
 │   │   └── 2026精品观察：博彩业-知乎城事.md
 │   └── manifest.json              # 内容清单：版本、文章元数据与 SHA-256 校验和
 ├── src/
-│   ├── audit.js                   # 编码检测、规范化、标题层级/链接/占位符审计
-│   └── content.js                 # 清单 schema 校验、路径安全与内容加载
+│   ├── config.js                  # 配置读取、层级合并与路径解析
+│   ├── manifest.js                # 清单 schema 校验与解析
+│   ├── loader.js                  # 文章安全加载与校验和核验
+│   ├── content.js                 # 统一对外入口（再导出配置/清单/加载器）
+│   ├── audit.js                   # 编码检测、规范化、标题/链接/占位符审计
+│   ├── errors.js / errors/        # 错误码目录、Exit Code 与领域异常类
+│   ├── cli/                       # 参数解析、命令实现与分发入口
+│   └── core/
+│       ├── builder/               # 静态产物构建（目录、索引、摘要）
+│       ├── configSchema/          # 配置字段 schema 与范围校验
+│       ├── normalizer/            # 空白、换行、链接、表格规范化规则
+│       ├── pathSafety/            # 相对路径规范化与越界防护
+│       ├── summary.js             # 文章摘要生成
+│       └── validator/             # frontmatter 与 Markdown 结构校验
 ├── scripts/
 │   ├── migrate-article.mjs        # 将根目录原始文章迁移至 content/articles/ 并登记清单
 │   └── audit-content.mjs          # 按清单校验文章并输出审计报告
