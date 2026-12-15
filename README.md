@@ -1,6 +1,64 @@
 # czoz 内容仓库
 
-本仓库管理一篇从知乎城事迁移而来的原始文章，并提供内容审计、清单校验与迁移脚本，作为后续重构的基线。
+czoz 是一个零依赖的 Node.js 内容仓库与校验工具集：管理从知乎城事迁移而来的原始文章，提供配置合并、清单校验、路径安全防护、内容审计、规范化构建与统一 CLI。
+
+- 运行时：Node.js 22+（使用原生 ESM、内置 `node --test`；无需 `npm install`）
+- CLI 版本：`1.0.0`（`node scripts/cli.mjs --version`）
+- 清单版本：`1`（见 `config/defaults.json` 的 `manifestVersion`）
+
+## 安装
+
+本项目无第三方依赖，不需要包管理器安装步骤。
+
+```bash
+# 1. 克隆或进入仓库目录
+git clone <repository-url> czoz
+cd czoz
+
+# 2. 确认 Node.js 版本（22 或以上）
+node -v
+
+# 3. 验证仓库状态
+node scripts/check.mjs --human
+```
+
+> 在 Windows PowerShell / CMD 与 Git Bash 中，上述 `node` 命令均可直接执行。脚本仅使用 `node:` 内置模块。
+
+## 快速开始
+
+```bash
+# 一键检查：格式 -> 静态检查 -> 单元测试 -> 内容校验 -> 构建预演
+node scripts/check.mjs --human
+
+# 校验清单、SHA-256 与文章审计发现（默认输出 JSON）
+node scripts/cli.mjs validate
+node scripts/validate-content.mjs --human
+node scripts/validate-content.mjs --strict
+
+# 预演构建，不写入任何文件
+node scripts/build.mjs --dry-run --human
+
+# 生成构建产物到 dist/
+node scripts/build.mjs --human
+
+# 运行全部单元测试
+node --test
+
+# 查看版本与各命令帮助
+node scripts/cli.mjs --version
+node scripts/cli.mjs --help
+node scripts/build.mjs --help
+```
+
+首次从根目录原始文章迁移（仅在根目录仍存在 `2026精品观察：博彩业-知乎城事.md` 时需要）：
+
+```bash
+node scripts/migrate-article.mjs
+# 如需同时删除根目录原始文件：
+node scripts/migrate-article.mjs --remove-source
+```
+
+迁移脚本是幂等的：按固定 `id` 更新或追加 `content/manifest.json` 条目，按 `id` 排序，并输出 `migrated`、`sourceRemoved`、`bytes`、`lines`、`findings` JSON。
 
 ## 目录结构
 
