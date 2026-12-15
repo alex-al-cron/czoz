@@ -90,3 +90,34 @@ node scripts/cli.mjs validate --config my-config.json --human
 node scripts/build.mjs --config my-config.json --dry-run --human
 ```
 
+### 清单内配置覆盖
+
+```json
+{
+  "version": 1,
+  "config": {
+    "pathRules": { "requireExtension": ".md" },
+    "loading": { "verifyChecksum": true }
+  },
+  "articles": []
+}
+```
+
+`manifest.config` 会经过 `validateConfigObject(config, { allowRootKeys: false })` 校验，非法字段以 `manifest.config: ...` 前缀报错。
+
+## 编码与换行设置
+
+- `encoding`: 仅影响配置校验；文件读取始终进行严格 UTF-8 校验（`assertUtf8Buffer`），清单 JSON 不允许 UTF-8 BOM。
+- `lineEnding`: 用于配置校验；默认规范化目标为 `LF`。
+
+## 常见配置错误
+
+| 错误码 | 触发场景 |
+| --- | --- |
+| `CONFIG_NOT_FOUND` / `CONFIG_INVALID_JSON` | `--config` 指向不存在的文件或 JSON 语法错误 |
+| `CONFIG_INVALID` | 配置文件根不是对象、字段类型错误或布尔字段非布尔 |
+| `UNKNOWN_CONFIG_KEY` | 出现不在白名单中的顶层或分区键 |
+| `UNSUPPORTED_ENCODING` / `UNSUPPORTED_LINE_ENDING` | 编码或换行符不在支持集合内 |
+| `UNSUPPORTED_VERSION` | `manifestVersion` 与 `1` 不一致 |
+| `CONFIG_OUT_OF_RANGE` | 数值越界、非整数或 `maxManifestBytes > maxFileBytes` |
+| `UNSAFE_PATH` | `manifestFile` 为绝对路径、含 `..` 或解析后逃逸 `contentDir` |
