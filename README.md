@@ -86,9 +86,20 @@ node scripts/migrate-article.mjs --remove-source
 │       ├── summary.js             # 文章摘要生成
 │       └── validator/             # frontmatter 与 Markdown 结构校验
 ├── scripts/
-│   ├── migrate-article.mjs        # 将根目录原始文章迁移至 content/articles/ 并登记清单
-│   └── audit-content.mjs          # 按清单校验文章并输出审计报告
-├── tests/                         # node --test 单元测试
+│   ├── cli.mjs                    # 统一 CLI 入口
+│   ├── validate-content.mjs       # validate 命令入口（audit-content.mjs 同）
+│   ├── audit-content.mjs          # validate 命令兼容入口
+│   ├── build.mjs                  # build 命令入口
+│   ├── check.mjs                  # check 命令入口
+│   ├── check-format.mjs           # 格式检查（LF、无 BOM、无尾随空格/Tab）
+│   ├── check-lint.mjs             # 语法与相对 import 解析检查
+│   └── migrate-article.mjs        # 原始文章迁移与清单登记
+├── docs/
+│   ├── architecture.md            # 架构分层、数据流与安全边界
+│   └── configuration.md           # 配置字段、优先级与示例
+├── tests/                         # node --test 单元测试（35 个用例）
+├── dist/                          # 构建产物输出目录（保留 .gitkeep）
+├── CONTRIBUTING.md                # 贡献与提交规范
 └── CHANGELOG.md
 ```
 
