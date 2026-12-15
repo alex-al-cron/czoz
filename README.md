@@ -125,8 +125,52 @@ node scripts/migrate-article.mjs --remove-source
 
 命令专属选项：
 
-# 运行单元测试
-node --test
+| 选项 | 适用命令 | 说明 |
+| --- | --- | --- |
+| `--content-dir <dir>` | 全部 | 内容目录，默认 `content` |
+| `--config <file>` | 全部 | JSON 配置文件路径 |
+| `--out <dir>` | `build`, `check` | 产物输出目录，默认 `dist`；`check` 中透传给 `build` |
+| `--dry-run` | `build` | 仅计算构建结果，不写入文件 |
+| `--skip-format` / `--skip-lint` / `--skip-test` / `--skip-build` | `check` | 跳过对应检查步骤（`validate` 始终执行） |
+
+参数解析使用 `--key=value` 或 `--key value`；布尔选项可使用 `--flag=true|false`；`--` 之后的内容全部作为位置参数，而 `validate`/`build`/`check` 不接受位置参数。
+
+`check` 步骤顺序：`format` → `lint` → `test` → `validate` → `build --dry-run`，任一步失败即停止并返回该步骤的退出码。
+
+## 配置参考
+
+默认配置位于 `config/defaults.json`，可通过 `--config <file>` 或清单中的 `config` 字段覆盖；优先级为 **默认值 < 配置文件 < 清单 config < 显式选项**。完整字段说明、合法范围与示例见 [docs/configuration.md](docs/configuration.md)。
+
+```json
+{
+  "contentDir": "content",
+  "manifestFile": "manifest.json",
+  "articlesDir": "articles",
+  "encoding": "utf-8",
+  "lineEnding": "LF",
+  "manifestVersion": 1,
+  "pathRules": {
+    "allowBackslashes": false,
+    "allowDotSegments": false,
+    "requireExtension": ".md",
+    "maxDepth": 16
+  },
+  "loading": {
+    "verifyChecksum": true,
+    "normalizeLineEndings": true,
+    "strict": false
+  },
+  "limits": {
+    "maxFileBytes": 10485760,
+    "maxManifestBytes": 1048576,
+    "maxPathDepth": 16,
+    "maxArticles": 1000
+  },
+  "write": {
+    "atomic": true,
+    "retries": 2
+  }
+}
 ```
 
 ## 内容清单格式
