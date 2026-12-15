@@ -105,7 +105,7 @@ node scripts/migrate-article.mjs --remove-source
 
 ## CLI 命令与选项
 
-对根目录原始文件 `2026精品观察：博彩业-知乎城事.md` 的审计结果：
+统一入口为 `node scripts/cli.mjs <command> [options]`；各命令也有独立脚本入口。
 
 - 编码：UTF-8 **带 BOM**，换行符 **CRLF**（934 行 / 39848 字节）。
 - 标题层级：仅 1 个标题，且为损坏的 `<strong><h1> ... </h1></strong>` 内联 HTML 结构；已修复为 Markdown `# ` 一级标题。
