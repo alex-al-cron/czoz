@@ -107,11 +107,11 @@ node scripts/migrate-article.mjs --remove-source
 
 统一入口为 `node scripts/cli.mjs <command> [options]`；各命令也有独立脚本入口。
 
-- 编码：UTF-8 **带 BOM**，换行符 **CRLF**（934 行 / 39848 字节）。
-- 标题层级：仅 1 个标题，且为损坏的 `<strong><h1> ... </h1></strong>` 内联 HTML 结构；已修复为 Markdown `# ` 一级标题。
-- 链接：0 个 Markdown 链接、6 个图片链接、9 处裸 URL（其中 3 处含 Unicode 混淆字符，指向博彩推广域）。迁移时**保留原文内容**，仅做 BOM 移除、CRLF→LF 与标题标签修复，不改写或删除原文中的推广文本。
-- 占位符：`更新时间：{时间}` 出现 2 处，未替换。
-- 其余正文包含大量博彩站群条目与 AI 资讯摘要拼接文本；原文如实保留，供后续里程碑清洗与拆解。
+| 命令 | 说明 | 独立入口 |
+| --- | --- | --- |
+| `validate` | 校验清单、SHA-256、编码与文章审计发现 | `scripts/validate-content.mjs`、`scripts/audit-content.mjs` |
+| `build` | 规范化文章并生成 `dist/` 产物（目录、索引、摘要） | `scripts/build.mjs` |
+| `check` | 串联格式、静态检查、单元测试、内容校验与构建预演 | `scripts/check.mjs` |
 
 ## 使用方式
 
