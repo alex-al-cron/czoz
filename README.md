@@ -173,6 +173,8 @@ node scripts/migrate-article.mjs --remove-source
 }
 ```
 
+所有未知键、超界数值、非法编码/换行符、绝对路径或包含 `..` 的清单文件名都会在 `loadConfig` 阶段抛出 `ConfigError`。
+
 ## 内容清单格式
 
 `content/manifest.json` 使用 `version: 1`，每篇文章包含：
