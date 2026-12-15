@@ -115,10 +115,13 @@ node scripts/migrate-article.mjs --remove-source
 
 公共选项（所有命令支持）：
 
-```bash
-# 迁移根目录原始文章（可选 --remove-source 删除根目录原文件）
-node scripts/migrate-article.mjs
-node scripts/migrate-article.mjs --remove-source
+| 选项 | 说明 |
+| --- | --- |
+| `--human` | 输出可读文本（默认输出结构化 JSON） |
+| `--json` | 显式选择 JSON 输出 |
+| `--strict` | 存在 `error` 级问题时返回非零退出码 |
+| `--help`, `-h` | 显示命令帮助 |
+| `--version`, `-v` | 显示版本号 JSON：`{"ok": true, "version": "1.0.0"}` |
 
 # 审计清单与文章（JSON 输出；--human 输出可读格式，--strict 遇到 error 级问题返回非零）
 node scripts/audit-content.mjs
