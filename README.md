@@ -123,10 +123,7 @@ node scripts/migrate-article.mjs --remove-source
 | `--help`, `-h` | 显示命令帮助 |
 | `--version`, `-v` | 显示版本号 JSON：`{"ok": true, "version": "1.0.0"}` |
 
-# 审计清单与文章（JSON 输出；--human 输出可读格式，--strict 遇到 error 级问题返回非零）
-node scripts/audit-content.mjs
-node scripts/audit-content.mjs --human
-node scripts/audit-content.mjs --strict
+命令专属选项：
 
 # 运行单元测试
 node --test
