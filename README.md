@@ -232,7 +232,16 @@ node scripts/migrate-article.mjs --remove-source
 
 ## 迁移说明
 
-| 字段 | 说明 |
+### 从 v1 基线迁移到当前工作区
+
+1. 若根目录仍保留原始文章 `2026精品观察：博彩业-知乎城事.md`，执行 `node scripts/migrate-article.mjs` 完成迁移与清单登记；已迁移状态下脚本会重新规范化正文并刷新 SHA-256，不会重复追加条目。
+2. 原文只做三项无损格式修复：移除 UTF-8 BOM、CRLF → LF、将损坏的 `<strong><h1> ... </h1></strong>` 修复为 `# ` 一级标题；其余推广文本与 AI 资讯拼接内容保持原样。
+3. 使用 `node scripts/validate-content.mjs --strict --human` 确认校验和为 0 错误；3 条 warning 为原文固有发现，属预期。
+4. 使用 `node scripts/check.mjs --human` 验证格式、静态检查、35 个单元测试、内容校验与构建预演全部通过。
+
+### 从旧版脚本入口迁移
+
+| 旧入口 | 新入口 |
 | --- | --- |
 | `id` | 唯一标识 |
 | `path` | 相对 `content/` 的 Markdown 路径 |
