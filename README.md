@@ -103,7 +103,7 @@ node scripts/migrate-article.mjs --remove-source
 └── CHANGELOG.md
 ```
 
-## 内容基线审计结论
+## CLI 命令与选项
 
 对根目录原始文件 `2026精品观察：博彩业-知乎城事.md` 的审计结果：
 
