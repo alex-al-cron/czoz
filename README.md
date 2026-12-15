@@ -177,7 +177,60 @@ node scripts/migrate-article.mjs --remove-source
 
 ## 内容清单格式
 
-`content/manifest.json` 使用 `version: 1`，每篇文章包含：
+`content/manifest.json` 使用 `version: 1`：
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `version` | 是 | 清单格式版本，当前仅支持 `1` |
+| `config` | 否 | 可选配置覆盖对象（不允许 `configFile`/`cwd` 等运行时键） |
+| `articles` | 是 | 文章条目数组，条目 `id` 与 `path` 不可重复 |
+
+单篇文章条目：
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `id` | 是 | 唯一标识（非空字符串，不可重复） |
+| `path` | 是 | 相对 `content/` 的 POSIX 路径，默认要求 `.md` 扩展名且禁止 `..`、反斜杠与超深路径 |
+| `title` | 是 | 规范化后的标题（过滤推广字符标题时回退为文件名） |
+| `encoding` / `lineEnding` | 编码/换行信息 | `utf-8` 与 `LF` |
+| `bytes` / `lines` | 否 | 非负整数；`bytes` 受 `limits.maxFileBytes` 约束 |
+| `sha256` | 是 | 正文 UTF-8 SHA-256（64 位十六进制），用于 `src/loader.js` 完整性校验 |
+| `stats` | 否 | 标题、链接、图片、裸 URL 等统计 |
+| `audit` | 否 | 标题层级合法性与审计发现代码 |
+
+## 错误码表
+
+所有领域异常继承自 `ContentError`，携带稳定的 `code`、`category`、`severity`、`exitCode` 与结构化 `details`，可通过 `error.toJSON()` 序列化。CLI 错误以 JSON 形式输出到 stderr：`{"ok": false, "error": {...}}`（`--human` 输出 `[CODE] message`）。
+
+### 退出码
+
+| Exit Code | 分类 | 含义 |
+| --- | --- | --- |
+| `0` | `OK` | 成功 |
+| `1` | `INTERNAL` / `INTERNAL_ERROR` | 内部或未分类异常 |
+| `2` | `VALIDATION` | 输入、内容校验或 CLI 参数错误（含 `CLI_USAGE`） |
+| `3` | `CONFIG` | 配置读取、解析或 schema 错误 |
+| `4` | `MANIFEST` | 清单 JSON、schema、版本、条目或校验和格式错误 |
+| `5` | `IO` | 文件不存在、体积超限、原子写入失败 |
+| `6` | `PATH_SECURITY` | 路径非法、越界、扩展名或深度不符 |
+
+### 错误码速查
+
+| 分类 | 错误码 | 级别 | 说明 |
+| --- | --- | --- | --- |
+| CONFIG | `CONFIG_INVALID`, `CONFIG_NOT_FOUND`, `CONFIG_INVALID_JSON`, `UNKNOWN_CONFIG_KEY`, `UNSUPPORTED_ENCODING`, `UNSUPPORTED_LINE_ENDING`, `CONFIG_OUT_OF_RANGE` | error | 配置文件与字段校验失败 |
+| MANIFEST | `UNSUPPORTED_VERSION`, `MANIFEST_INVALID_JSON`, `MANIFEST_INVALID_SCHEMA`, `INVALID_MANIFEST`, `MISSING_ARTICLES`, `INVALID_ENTRY`, `MISSING_FIELD`, `DUPLICATE_ID`, `DUPLICATE_PATH`, `MANIFEST_TOO_LARGE`, `INVALID_CHECKSUM` | error | 清单版本、结构、字段与唯一性错误 |
+| IO | `MANIFEST_NOT_FOUND`, `ARTICLE_NOT_FOUND`, `FILE_TOO_LARGE`, `ATOMIC_WRITE_FAILED` | error | 文件读取、大小限制与原子写入失败 |
+| VALIDATION | `CHECKSUM_MISMATCH`, `INVALID_INPUT`, `INVALID_UTF8` | error | 校验和不匹配、非法输入与无效 UTF-8 |
+| VALIDATION | `UTF8_BOM`, `NON_LF_LINE_ENDINGS`, `OBFUSCATED_URLS`, `INSECURE_URLS`, `UNRESOLVED_PLACEHOLDERS` | warning | 编码与原文推广/占位符审计发现 |
+| VALIDATION | `FRONTMATTER_UNCLOSED`, `FRONTMATTER_INVALID_SYNTAX`, `FRONTMATTER_DUPLICATE_KEY`, `FRONTMATTER_MISSING_TITLE` | error | frontmatter 结构与必填字段错误 |
+| VALIDATION | `EMPTY_DOCUMENT`, `FIRST_HEADING_NOT_H1`, `SKIPPED_HEADING_LEVEL`, `HEADING_LEVEL_OUT_OF_RANGE`, `EMPTY_HEADING`, `RAW_HTML_HEADING`, `UNCLOSED_CODE_FENCE`, `MALFORMED_LINK`, `EMPTY_LINK_LABEL`, `EMPTY_LINK_TARGET`, `EMPTY_SECTION`, `UNSAFE_LINK_SCHEME`, `UNSAFE_RELATIVE_LINK`, `RELATIVE_LINK_OUTSIDE_ROOT`, `RELATIVE_LINK_NOT_FOUND`, `BROKEN_ANCHOR` | error | Markdown 语法、结构、链接与锚点错误 |
+| VALIDATION | `NO_HEADINGS` | warning | 文档缺少标题 |
+| PATH_SECURITY | `INVALID_PATH`, `UNSAFE_PATH`, `INVALID_EXTENSION`, `PATH_DEPTH_EXCEEDED` | error | 相对路径安全违规 |
+
+完整定义（含英文描述与分类映射）见 `src/errors/codes.js`；运行时可用 `getErrorMeta(code)`、`exitCodeForCategory(category)` 与 `createContentError(code, message, details)` 查询和构造。
+
+## 迁移说明
 
 | 字段 | 说明 |
 | --- | --- |
