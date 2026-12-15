@@ -64,6 +64,8 @@ node scripts/migrate-article.mjs --remove-source
 
 ```text
 .
+├── config/
+│   └── defaults.json              # 默认配置：目录、编码、路径规则、限制与写入策略
 ├── content/
 │   ├── articles/                  # 文章正文（UTF-8 无 BOM、LF 换行）
 │   │   └── 2026精品观察：博彩业-知乎城事.md
