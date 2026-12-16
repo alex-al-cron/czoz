@@ -243,14 +243,25 @@ node scripts/migrate-article.mjs --remove-source
 
 | 旧入口 | 新入口 |
 | --- | --- |
-| `id` | 唯一标识 |
-| `path` | 相对 `content/` 的 Markdown 路径 |
-| `title` | 规范化后的标题（过滤推广字符标题时回退为文件名） |
-| `encoding` / `lineEnding` | 编码与换行符 |
-| `bytes` / `lines` | 文件大小与行数 |
-| `sha256` | 正文 UTF-8 SHA-256，用于 `src/content.js` 校验 |
-| `stats` | 标题、链接、图片、裸 URL 等统计 |
-| `audit` | 标题层级合法性与审计发现代码 |
+| `node scripts/audit-content.mjs [options]` | `node scripts/validate-content.mjs [options]` 或 `node scripts/cli.mjs validate [options]`（旧入口保留为兼容包装） |
+| `node src/cli/index.js <command>` | `node scripts/cli.mjs <command>` |
+| 直接调用 `src/content.js` 内部实现 | 仍可通过 `src/content.js` 统一入口导入；细分实现位于 `src/config.js`、`src/manifest.js`、`src/loader.js` |
+
+### 清单与配置兼容
+
+- 清单 `version` 固定为 `1`；版本不匹配会返回 `UNSUPPORTED_VERSION`。
+- `config/defaults.json` 中的路径字段为相对路径（除 `contentDir`/`articlesDir` 可绝对）；清单 `config` 中不允许出现 `configFile` 与 `cwd`。
+- 读取文章时默认先做 LF 规范化再计算 SHA-256；如需核验原始字节，设置 `loading.verifyChecksum: false` 或自行比对源文件。
+
+## 内容基线审计结论
+
+对根目录原始文件 `2026精品观察：博彩业-知乎城事.md` 的审计结果：
+
+- 编码：UTF-8 **带 BOM**，换行符 **CRLF**（934 行 / 39848 字节）。
+- 标题层级：仅 1 个标题，且为损坏的 `<strong><h1> ... </h1></strong>` 内联 HTML 结构；已修复为 Markdown `# ` 一级标题。
+- 链接：0 个 Markdown 链接、6 个图片链接、9 处裸 URL（其中 3 处含 Unicode 混淆字符，指向博彩推广域）。迁移时**保留原文内容**，仅做 BOM 移除、CRLF→LF 与标题标签修复，不改写或删除原文中的推广文本。
+- 占位符：`更新时间：{时间}` 原文出现 2 处；当前清单审计统计为 1 个模板占位符 token，未替换。
+- 其余正文包含大量博彩站群条目与 AI 资讯摘要拼接文本；原文如实保留，供后续里程碑清洗与拆解。
 
 ## 安全说明
 
