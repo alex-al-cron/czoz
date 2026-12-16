@@ -265,4 +265,10 @@ node scripts/migrate-article.mjs --remove-source
 
 ## 安全说明
 
-原始文章中的博彩推广链接与混淆域名仅作为被审计的原始内容存放，不应被解释为推荐或有效链接；任何渲染与发布流程都应先清洗或屏蔽此类内容。
+原始文章中的博彩推广链接与混淆域名仅作为被审计的原始内容存放，不应被解释为推荐或有效链接；任何渲染与发布流程都应先清洗或屏蔽此类内容。构建器在输出时默认使用 `unsafeLinkPolicy: 'neutralize'` 中和危险链接。
+
+所有文件路径均经过 `src/core/pathSafety/index.js` 校验（拒绝绝对路径、`..`、NUL 与控制字符、非法扩展名和超深路径），文件读取受 `limits` 字节上限与严格 UTF-8 校验约束，写入通过临时文件 + fsync + rename 保证原子性。详见 [docs/architecture.md](docs/architecture.md)。
+
+## 贡献
+
+提交前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，并运行 `node scripts/check.mjs --human`。
